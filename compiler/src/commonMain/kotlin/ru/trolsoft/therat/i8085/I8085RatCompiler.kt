@@ -162,7 +162,8 @@ class I8085RatCompiler(
             val left = resolveArg(arg.left)
             val right = resolveArg(arg.right)
             if (left is NumberNode && right is NumberNode) {
-                return NumberNode(arg.getLocation(), super.calculateConst(arg), left.radix)
+                val resolvedNode = BinaryOperNode(arg.getLocation(), arg.operator, left, right)
+                return NumberNode(arg.getLocation(), super.calculateConst(resolvedNode), left.radix)
             }
         }
         return arg

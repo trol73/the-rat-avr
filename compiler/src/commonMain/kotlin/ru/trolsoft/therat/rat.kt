@@ -299,6 +299,7 @@ fun compileFiles(
         } catch (e: NotImplementedError) {
             console.error(e.message!!)
             console.fatal("Compilation error! Unimplemented operation")
+            e.printStackTrace()
             return false
         } catch (e: AsmCompileException) {
             e.printStackTrace()

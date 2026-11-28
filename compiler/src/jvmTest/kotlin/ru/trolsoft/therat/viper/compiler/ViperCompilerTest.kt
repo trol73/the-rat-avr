@@ -1,0 +1,197 @@
+package ru.trolsoft.therat.viper.compiler
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import ru.trolsoft.compiler.compiler.CompilerException
+import ru.trolsoft.therat.avr.compiler.andPrint
+import kotlin.test.Test
+
+class ViperCompilerTest {
+
+    @Test fun `test rjmpf` () {
+        compileHex("""
+            proc first() {
+                rjmpf second
+            }
+            
+            proc second() {
+                ret
+            }
+        """.trimIndent()) shouldBe "CC00C6"
+    }
+
+    @Test fun `test rjmpf error` () {
+        shouldThrow<CompilerException> {
+            compileHex("""
+            proc first() {
+                ret
+            }
+            
+            proc sencond() {
+                rjmpf first
+            }
+        """.trimIndent())
+        }.message shouldBe "Wrong RJMPx direction"
+    }
+
+    @Test fun `test rjmpb` () {
+        compileHex("""
+            proc first() {
+                ret
+            }
+            
+            proc second() {
+                rjmpb first
+            }
+        """.trimIndent()) shouldBe "C6CD03"
+    }
+
+    @Test fun `test rjmpb error` () {
+        shouldThrow<CompilerException> {
+            compileHex("""
+            proc first() {
+                rjmpb second
+                nop
+            }
+            
+            proc second() {
+                ret
+            }
+        """.trimIndent())
+        }.message shouldBe "Wrong RJMPx direction"
+    }
+
+    @Test fun `call proc with single pair arg`() {
+        val r = compileCode("""
+            proc main() {
+                call subproc(0x12)
+            }
+
+            proc subproc(v: R5) {
+                mem[0x10] = R5
+            }
+        """.trimIndent())
+        r shouldHaveSize 4
+        r[0] shouldBe "movi R5, 0x12"
+        r[1] shouldBe "call subproc"
+        r[2] shouldBe "subproc:"
+        r[3] shouldBe "storei R5, 0x10"
+    }
+
+    @Test fun `saveregs (R3)`() {
+        val r = compileProc("""
+            saveregs(R3) {
+                call    0x1234
+            }
+        """.trimIndent()
+        )
+        r shouldHaveSize 3
+        r[0] shouldBe "push R3"
+        r[1] shouldBe "call 0x1234"
+        r[2] shouldBe "pop R3"
+    }
+
+    @Test fun `saveregs (R0, RX)`() {
+        val r = compileProc("""
+            saveregs(R0, RX) {
+                call    0x1234
+            }
+        """.trimIndent()
+        )
+        r shouldHaveSize 7
+        r[0] shouldBe "push R0"
+        r[1] shouldBe "push R3"
+        r[2] shouldBe "push R2"
+        r[3] shouldBe "call 0x1234"
+        r[4] shouldBe "pop R2"
+        r[5] shouldBe "pop R3"
+        r[6] shouldBe "pop R0"
+    }
+
+    @Test fun `simple function with argument`() {
+        val r = compileCode("""
+            proc myProc(arg: R0) {
+                R7 = arg
+            }
+        """.trimIndent())
+        r shouldHaveSize 2
+        r[1] shouldBe "mov R7, R0"
+    }
+
+    @Test fun `syscall inline()`() {
+        val r = compileCode("""
+            inline proc uartRead() -> (b: r0) {
+                syscall 0x00
+            }
+            
+            proc main() {
+                uartRead()
+            }
+        """.trimIndent())
+        r shouldHaveSize 1
+        r[0] shouldBe "syscall 0"
+    }
+
+    @Test fun `syscall inline with assign retval()`() {
+        val r = compileCode("""
+            inline proc uartRead() -> (b: r0) {
+                syscall 0x00
+            }
+            
+            proc main() {
+                uartRead() -> R7
+            }
+        """.trimIndent())
+        r shouldHaveSize 2
+        r[0] shouldBe "syscall 0"
+        r[1] shouldBe "mov R7, R0"
+    }
+
+    @Test fun `var = r0 = const div 2()`() {
+        val r = compileCode("""
+            const SIZE = 10
+            var x: byte
+            
+            proc main() {
+                x = r0 = SIZE/2                
+            }
+        """.trimIndent())
+        r shouldHaveSize 2
+        r[0] shouldBe "movi R0, 5"
+        r[1] shouldBe "storei R0, 0"
+    }
+
+    @Test fun `reg = var`() {
+        val r = compileCode("""
+            var x: byte
+            
+            proc main() {
+                r0 = x                
+            }
+        """.trimIndent())
+        r shouldHaveSize 1
+        r.first() shouldBe "store R0, 0"
+    }
+
+    @Test fun `procedures with reg pair arg`() {
+        val r = compileCode("""
+            inline proc setBackground(color: RX) {
+                syscall 5
+            }
+            
+            proc drawBlack(color: RX) {
+                drawBy(0x0000)
+            }
+            
+            proc drawBy(color: RX) {
+            	setBackground(color)
+            }
+        """.trimIndent())
+        r[0] shouldBe "drawBlack:"
+        r[1] shouldBe "movi R3, 0"
+        r[2] shouldBe "movi R2, 0"
+        r[3] shouldBe "drawBy:"
+        r[4] shouldBe "syscall 5"
+    }
+}

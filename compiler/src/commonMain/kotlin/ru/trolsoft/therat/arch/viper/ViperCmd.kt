@@ -7,6 +7,7 @@ enum class ArgType {
     REG,
     PAIR,
     LABEL_ABS,
+    LABEL_REL
 }
 
 enum class ArgReg : AsmArg {
@@ -390,15 +391,15 @@ enum class ViperCmd(
 
         override fun size(vararg args: AsmArg): Int = 3
     },
-    RJMPB(ArgType.LABEL_ABS) {
+    RJMPB(ArgType.LABEL_REL) {
         override fun compile(out: CompilerOutput, vararg args: AsmArg) =
-            compileReducedJmp(0xCD, out, *args)
+            compileReducedJmp(0xCD, true, out, *args)
 
         override fun size(vararg args: AsmArg): Int = 2
     },
-    RJMPF(ArgType.LABEL_ABS) {
+    RJMPF(ArgType.LABEL_REL) {
         override fun compile(out: CompilerOutput, vararg args: AsmArg) =
-            compileReducedJmp(0xCC, out, *args)
+            compileReducedJmp(0xCC, false, out, *args)
 
         override fun size(vararg args: AsmArg): Int = 2
     },
@@ -498,9 +499,18 @@ enum class ViperCmd(
         out.addWord(addr)
     }
 
-    protected fun compileReducedJmp(code: Int, out: CompilerOutput, vararg args: AsmArg) {
+    protected fun compileReducedJmp(code: Int, negative: Boolean, out: CompilerOutput, vararg args: AsmArg) {
         checkArgsSize(1, *args)
-        val addr = checkByte(args[0])
+        var addr = checkByte(args[0], false)
+        if (negative && (args[0] is DeferredNumberArg || args[0] is ArgLabel)) {
+            addr *= -1
+        }
+        if (addr < 0) {
+            throw AsmCompileException("Wrong RJMPx direction")
+        } else if (addr > 0xff) {
+            throw AsmCompileException("Offset ${addr} out of range. Use JMP instead")
+
+        }
         out.addByte(code)
         out.addByte(addr)
     }
@@ -564,7 +574,7 @@ enum class ViperCmd(
         out.addByte(value)
     }
 
-    protected fun checkByte(arg: AsmArg): Int {
+    protected fun checkByte(arg: AsmArg, checkRange: Boolean = true): Int {
         val value = when (arg) {
             is ArgNumber -> arg.value
             is DeferredNumberArg -> {
@@ -575,7 +585,7 @@ enum class ViperCmd(
             }
             else -> throw AsmCompileException("Number expected")
         }
-        if (value !in 0..255) {
+        if (checkRange && value !in 0..255) {
             throw AsmCompileException("Byte value expected (0..255): $value")
         }
         return value

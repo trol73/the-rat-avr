@@ -1,6 +1,7 @@
 package ru.trolsoft.therat.viper.compile
 
 import ru.trolsoft.compiler.compiler.CompilerException
+import ru.trolsoft.compiler.compiler.errorAddressOutOfRange
 import ru.trolsoft.compiler.compiler.errorLimitedValueExpected
 import ru.trolsoft.compiler.compiler.errorUnsupportedOperation
 import ru.trolsoft.compiler.compiler.errorValueTooBig
@@ -21,7 +22,6 @@ import ru.trolsoft.compiler.parser.VariableNode
 import ru.trolsoft.compiler.parser.errorNumberExpected
 import ru.trolsoft.therat.viper.RegisterPairNode
 import ru.trolsoft.therat.viper.ViperRatCompiler
-import kotlin.math.absoluteValue
 
 
 internal fun ViperRatCompiler.compileBinaryOp(binop: BinaryOperNode) {
@@ -191,33 +191,40 @@ private fun ViperRatCompiler.compileIncDec(reg: Node, operator: Operator, loc: S
     }
 }
 
-internal fun ViperRatCompiler.compileAssignRegisterTo(reg: RegisterNode, right: Node, loc: SourceLocation) {
-    val src = if (right is VariableNode) right.toMemArrayItem() else resolveArg(right)
+internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right: Node, loc: SourceLocation) {
+//    val src = if (right is VariableNode) right.toMemArrayItem() else resolveArg(right)
+    val src = resolveArg(right)
     when {
         src is NumberNode -> {
-            if (src.value == 0 && reg.isR0()) {
-                compileAsmRegReg("xor", reg, reg, loc)
+            if (src.value == 0 && dest.isR0()) {
+                compileAsmRegReg("xor", dest, dest, loc)
             } else if (src.value < 0 && src.value >= -128) {
-                compileAsmRegNum("movi", reg, src.value and 0xff, loc)
+                compileAsmRegNum("movi", dest, src.value and 0xff, loc)
             } else if (src.value in 0..0xff) {
-                compileAsmRegNum("movi", reg, src, loc)
+                compileAsmRegNum("movi", dest, src, loc)
             } else {
                 errorLimitedValueExpected("Byte", src.getLocation())
             }
         }
         src is RegisterNode -> {
-            if (reg.reg != src.reg) {
-                compileAsmRegReg("mov", reg, src, loc)
+            if (dest.reg != src.reg) {
+                compileAsmRegReg("mov", dest, src, loc)
             } else {
-                TODO()
+                errorUnsupportedOperation(src)
             }
         }
         src is BinaryOperNode -> {
-            compileAssignRegistersToBinaryOp(reg, src, loc)
+            compileAssignRegistersToBinaryOp(dest, src, loc)
         }
-        src is MemArrayNode -> {
-            TODO()
+        src is VariableNode -> {
+            if (src.variable.offset > 0xff) {
+                errorAddressOutOfRange(src)
+            }
+            compileAsmRegNum("store", dest, src.variable.offset, src.getLocation())
         }
+//        src is MemArrayNode -> {
+//            errorUnsupportedOperation(src)
+//        }
 //        reg.isA() && src is MemArrayNode -> {
 //            val index = resolveArg(src.index)
 //            when {
@@ -269,12 +276,12 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(reg: RegisterNode, right: 
         isRegWithOptionalIncOrDec(src) ->
             compileWithPrefixOrSuffix(src, loc) {
                 val srcReg = it as RegisterNode
-                if (reg.reg != srcReg.reg) {
-                    compileAsmRegReg("mov", reg, srcReg, loc)
+                if (dest.reg != srcReg.reg) {
+                    compileAsmRegReg("mov", dest, srcReg, loc)
                 }
             }
         else -> {
-            errorWrongExpression(reg)
+            errorWrongExpression(dest)
         }
     }
 }
@@ -307,6 +314,11 @@ fun ViperRatCompiler.compileAssignPairTo(dest: RegisterPairNode, right: Node, lo
 //        (dest.isHL() || dest.isDE()) && src is VariableNode && src.variable.arraySize != null -> {
 //            compileAsmPairNum("lxi", dest, NumberNode(src.getLocation(), src.address, 16), loc)
 //        }
+        src is RegisterPairNode -> {
+            if (src.pair.uppercase() != dest.pair.uppercase()) {
+                errorWrongExpression(loc)
+            }
+        }
 
         else -> {
             errorWrongExpression(loc)
@@ -396,9 +408,10 @@ fun ViperRatCompiler.compilePlusAssignOp(binop: BinaryOperNode) {
 }
 
 fun ViperRatCompiler.compilePlusMinusAssignOp(left: Node, right: Node, loc: SourceLocation, minus: Boolean) {
-    if (left is RegisterNode && (right is NumberNode && right.value.absoluteValue == 1)) {
+    if (left is RegisterNode) {
         when (right) {
             is NumberNode -> {
+//                if (right.value.absoluteValue == 1) {
                 val num = right.value
                 val signed = if (minus) -num else num
                 when {
@@ -416,10 +429,16 @@ fun ViperRatCompiler.compilePlusMinusAssignOp(left: Node, right: Node, loc: Sour
                         }
                     }
                 }
+//                } else {
+//
+//                }
+
             }
+
             is RegisterNode -> {
-                compileAsmReg(if (minus) "sub" else "add", right, loc)
+                compileAsmRegReg(if (minus) "sub" else "add", left, right, loc)
             }
+
             is MemArrayNode -> {
                 if (isRegWithOptionalIncOrDec(right.index, "HL")) {
                     compileWithPrefixOrSuffix(right.index, loc) {
@@ -429,11 +448,19 @@ fun ViperRatCompiler.compilePlusMinusAssignOp(left: Node, right: Node, loc: Sour
                     errorWrongExpression(right)
                 }
             }
+
             else -> {
                 errorWrongExpression(left)
             }
         }
-    } else if (left is RegisterPairNode) {
+//    } else if (left is RegisterNode && right is RegisterNode) {
+//        if (right.isR0() && left.isLowerReg()) {
+//            val op = if (plus) "add" else "sub"
+//            compileAsmRegReg(op, )
+//        } else {
+//
+//        }
+//    } else if (left is RegisterPairNode) {
 
 //        compileAsmPair("dad", right, loc)
     } else if (left is RegisterNode && right is BinaryOperNode) {
@@ -520,21 +547,21 @@ fun ViperRatCompiler.compileShiftAssignOp(binop: BinaryOperNode) {
 fun ViperRatCompiler.compileMulAssignOp(binop: BinaryOperNode) {
     val left = resolveArg(binop.left)
     val right = resolveArg(binop.right)
-    if (right !is NumberNode || left !is RegisterNode || !left.isLowerReg()) {
+    if (right !is NumberNode || !(left is RegisterNode && left.isR0())) {
         errorWrongExpression(binop)
     }
     when (right.value) {
         2 -> {
-            compileAsmReg("add", left, binop.getLocation())
+            compileAsmRegReg("add", left, left,binop.getLocation())
         }
         4 -> {
-            compileAsmReg("add", left, binop.getLocation())
-            compileAsmReg("add", left, binop.getLocation())
+            compileAsmRegReg("add", left, left,binop.getLocation())
+            compileAsmRegReg("add", left, left,binop.getLocation())
         }
         8 -> {
-            compileAsmReg("add", left, binop.getLocation())
-            compileAsmReg("add", left, binop.getLocation())
-            compileAsmReg("add", left, binop.getLocation())
+            compileAsmRegReg("add", left, left,binop.getLocation())
+            compileAsmRegReg("add", left, left,binop.getLocation())
+            compileAsmRegReg("add", left, left,binop.getLocation())
         }
         else -> {
             errorWrongExpression(binop)
@@ -547,6 +574,6 @@ internal fun errorWrongPortOffset(node: NumberNode): Nothing {
 }
 
 private val lowerRegsSet = setOf("R0", "R1", "R2", "R3")
-internal fun Node.isR0() = this is RegisterNode && this.reg == "R0"
+internal fun Node.isR0() = this is RegisterNode && this.reg.uppercase() == "R0"
 internal fun Node.isLowerReg() = this is RegisterNode && this.reg in lowerRegsSet
 

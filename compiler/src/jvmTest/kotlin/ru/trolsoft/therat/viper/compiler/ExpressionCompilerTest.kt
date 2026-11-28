@@ -2,7 +2,6 @@ package ru.trolsoft.therat.viper.compiler
 
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import ru.trolsoft.therat.avr.compiler.andPrint
 import kotlin.test.Test
 
 class ExpressionCompilerTest {
@@ -49,91 +48,32 @@ class ExpressionCompilerTest {
         compileHexProc("RX = 0") shouldBe "83008200"
     }
 
-
-    @Test fun `call proc with single pair arg`() {
-        val r = compileCode("""
-            proc main() {
-                call subproc(0x12)
-            }
-
-            proc subproc(v: R5) {
-                mem[0x10] = R5
-            }
-        """.trimIndent())
-        r shouldHaveSize 4
-        r[0] shouldBe "movi R5, 0x12"
-        r[1] shouldBe "call subproc"
-        r[2] shouldBe "subproc:"
-        r[3] shouldBe "storei R5, 0x10"
-    }
-
-    @Test fun `saveregs (R3)`() {
-        val r = compileProc("""
-            saveregs(R3) {
-                call    0x1234
-            }
-        """.trimIndent()
-        )
-        r shouldHaveSize 3
-        r[0] shouldBe "push R3"
-        r[1] shouldBe "call 0x1234"
-        r[2] shouldBe "pop R3"
-    }
-
-    @Test fun `saveregs (R0, RX)`() {
-        val r = compileProc("""
-            saveregs(R0, RX) {
-                call    0x1234
-            }
-        """.trimIndent()
-        )
-        r shouldHaveSize 7
-        r[0] shouldBe "push R0"
-        r[1] shouldBe "push R3"
-        r[2] shouldBe "push R2"
-        r[3] shouldBe "call 0x1234"
-        r[4] shouldBe "pop R2"
-        r[5] shouldBe "pop R3"
-        r[6] shouldBe "pop R0"
-    }
-
-    @Test fun `simple function with argument`() {
-        val r = compileCode("""
-            proc myProc(arg: R0) {
-                R7 = arg
-            }
-        """.trimIndent())
-        r shouldHaveSize 2
-        r[1] shouldBe "mov R7, R0"
-    }
-
-    @Test fun `syscall inline()`() {
-        val r = compileCode("""
-            inline proc uartRead() -> (b: r0) {
-                syscall 0x00
-            }
-            
-            proc main() {
-                uartRead()
-            }
-        """.trimIndent())
+    @Test fun `r0 += r0`() {
+        val r = compileProc("r0 += r0")
         r shouldHaveSize 1
-        r[0] shouldBe "syscall 0"
+        r.first() shouldBe "add R0, R0"
     }
 
-    @Test fun `syscall inline with assign retval()`() {
-        val r = compileCode("""
-            inline proc uartRead() -> (b: r0) {
-                syscall 0x00
-            }
-            
-            proc main() {
-                uartRead() -> R7
-            }
-        """.trimIndent()).andPrint()
-        r shouldHaveSize 2
-        r[0] shouldBe "syscall 0"
-        r[1] shouldBe "mov R7, R0"
+    @Test fun `r0 mul 2`() {
+        val r = compileProc("r0 *= 2")
+        r shouldHaveSize 1
+        r.first() shouldBe "add R0, R0"
+    }
+
+    @Test fun `r0 mul 8`() {
+        val r = compileProc("r0 *= 8")
+        r shouldHaveSize 3
+        r[0] shouldBe "add R0, R0"
+        r[1] shouldBe "add R0, R0"
+        r[2] shouldBe "add R0, R0"
+    }
+
+    @Test fun `r0 = r5 mul 4`() {
+        val r = compileProc("r0 = r5 * 4")
+        r shouldHaveSize 3
+        r[0] shouldBe "mov R0, R5"
+        r[1] shouldBe "add R0, R0"
+        r[2] shouldBe "add R0, R0"
     }
 
 

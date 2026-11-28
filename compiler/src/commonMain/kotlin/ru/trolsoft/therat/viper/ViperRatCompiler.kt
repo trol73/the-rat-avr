@@ -222,7 +222,8 @@ class ViperRatCompiler(
             val left = resolveArg(arg.left)
             val right = resolveArg(arg.right)
             if (left is NumberNode && right is NumberNode) {
-                return NumberNode(arg.getLocation(), super.calculateConst(arg), left.radix)
+                val resolvedNode = BinaryOperNode(arg.getLocation(), arg.operator, left, right)
+                return NumberNode(arg.getLocation(), super.calculateConst(resolvedNode), left.radix)
             }
         }
         return arg
@@ -389,6 +390,15 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
                 if (type == ArgType.LABEL_ABS || type == ArgType.CONST) {
                     val resolver = { _: Int, labelOffset: Int -> labelOffset }
                     if (procs.containsKey(arg.name) || labels.contains(arg.name)) {
+                        ArgLabel(arg.name, arg.name, arg.getLocation(), resolver)
+                    } else {
+                        buildArgLabel(arg.name, arg.getLocation(), false, resolver)
+                    }
+                } else if (type == ArgType.LABEL_REL) {
+                    val resolver = { currentOffset: Int, labelOffset: Int ->
+                        (labelOffset - currentOffset) - 2
+                    }
+                    if (procs.containsKey(arg.name) || getExternProc(arg.name) != null) {
                         ArgLabel(arg.name, arg.name, arg.getLocation(), resolver)
                     } else {
                         buildArgLabel(arg.name, arg.getLocation(), false, resolver)
@@ -732,3 +742,4 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
 internal fun errorUndefinedAddress(node: Node): Nothing {
     throw CompilerException("Undefined variable address", node.getLocation())
 }
+

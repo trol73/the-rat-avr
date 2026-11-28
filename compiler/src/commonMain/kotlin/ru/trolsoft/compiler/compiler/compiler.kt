@@ -1032,3 +1032,7 @@ private fun errorUnknownResultName(name: String, location: SourceLocation): Noth
 private fun errorUnexpectedFunctionOutput(binop: BinaryOperNode): Nothing {
     throw CompilerException("Unexpected function output", binop.getLocation())
 }
+
+fun errorAddressOutOfRange(v: VariableNode): Nothing {
+    throw CompilerException("Address ${v.variable.offset} out of range", v.getLocation())
+}
