@@ -203,7 +203,7 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
             } else if (src.value in 0..0xff) {
                 compileAsmRegNum("movi", dest, src, loc)
             } else {
-                errorLimitedValueExpected("Byte", src.getLocation())
+                errorLimitedValueExpected("Byte", loc)
             }
         }
         src is RegisterNode -> {
@@ -222,7 +222,7 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
             if (src.variable.offset > 0xff) {
                 errorAddressOutOfRange(src)
             }
-            compileAsmRegNum("storei", dest, src.variable.offset, src.getLocation())
+            compileAsmRegNum("loadi", dest, src.variable.offset, loc, radix = 16)
         }
 //        src is MemArrayNode -> {
 //            errorUnsupportedOperation(src)
@@ -354,7 +354,7 @@ internal fun ViperRatCompiler.compileAssignNodeToRegister(left: Node, reg: Regis
     if (dest is MemArrayNode) {
         val index = dest.index
         if (index is NumberNode) {
-            compileAsmRegNum("storei", reg, index, reg.getLocation())
+            compileAsmRegNum("storei", reg, index, loc)
         } else {
             errorUnsupportedOperation(dest)
         }
@@ -424,10 +424,12 @@ fun ViperRatCompiler.compilePlusMinusAssignOp(left: Node, right: Node, loc: Sour
 //                        if (!left.isR0()) {
 //                            error
 //                        }
-                        if (minus) {
-                            compileAsmNum("subi", num, loc)
+                        if (!left.isR0()) {
+                            errorUnsupportedOperation(left)
+                        } else if (minus) {
+                            compileAsmRegNum("subi", left, num, loc)
                         } else {
-                            compileAsmNum("addi", num, loc)
+                            compileAsmRegNum("addi", left, num, loc)
                         }
                     }
                 }

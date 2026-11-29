@@ -2,6 +2,7 @@ package ru.trolsoft.therat.viper.compiler
 
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import ru.trolsoft.therat.avr.compiler.andPrint
 import kotlin.test.Test
 
 class ExpressionCompilerTest {
@@ -82,6 +83,12 @@ class ExpressionCompilerTest {
         r.first() shouldBe "andi R0, 8"
     }
 
+    @Test fun `r0 = r6 + 0x30`() {
+        val r = compileProc("r0 = r6 + 0x30").andPrint()
+        r shouldHaveSize 2
+        r[0] shouldBe "mov R0, R6"
+        r[1] shouldBe "addi R0, 48"
+    }
 
 //    @Test fun `RX += RY`() {
 //        val r = compileProc("RX += RY")

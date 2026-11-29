@@ -170,7 +170,7 @@ class ViperCompilerTest {
             }
         """.trimIndent())
         r shouldHaveSize 1
-        r.first() shouldBe "storei R0, 0"
+        r.first() shouldBe "loadi R0, 0"
     }
 
     @Test fun `reg = var hex`() {
@@ -181,7 +181,7 @@ class ViperCompilerTest {
                 r0 = x                
             }
         """.trimIndent())
-        r shouldBe "9000"
+        r shouldBe "8800"
     }
 
     @Test fun `procedures with reg pair arg`() {
