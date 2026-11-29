@@ -114,14 +114,7 @@ private fun ViperRatCompiler.compileIfWithEmptyThenBlock(node: IfNode) {
 fun ViperRatCompiler.resolveConditionAndBreakAndContinue(ifNode: IfNode): IfNode {
     val thenBlock = tryUnpackCompoundStmt(ifNode.thenBlock)
     val elseBlock = if (ifNode.elseBlock != null ) tryUnpackCompoundStmt(ifNode.elseBlock) else ifNode.elseBlock
-    val cond = resolveArg(ifNode.cond).let { resolved ->
-        // Handle NOT-wrapped conditions (from inverted if-else)
-        if (resolved is PrefixOperNode && resolved.operator == Operator.LOGICAL_NOT) {
-            resolveArg(resolved.expression)
-        } else {
-            resolved
-        }
-    }
+    val cond = resolveArg(ifNode.cond)
     val resolvedThen = when (thenBlock) {
         is BreakNode -> {
             val endLabel = getCycleEndLabel() ?: errorParentCycleNotFound(thenBlock)
@@ -161,14 +154,27 @@ fun ViperRatCompiler.resolveConditionAndBreakAndContinue(ifNode: IfNode): IfNode
 private fun ViperRatCompiler.compileSimpleIfGoto(node: IfNode) {
     val cond = resolveArg(node.cond)
     val label = (node.thenBlock as GotoNode).label
-    val thenLoc = node.thenBlock.getLocation()
 
     val signed = cond is SignedCastNode
-    val condition = if (cond is SignedCastNode) {
+    var condition = if (cond is SignedCastNode) {
         cond.expr
     } else {
         cond
     }
+
+    // Handle NOT-wrapped conditions: invert the comparison operator
+    if (condition is PrefixOperNode && condition.operator == Operator.LOGICAL_NOT) {
+        val inner = condition.expression
+        if (inner is BinaryOperNode) {
+            condition = BinaryOperNode(
+                inner.getLocation(),
+                inner.operator.invertOperator(),
+                inner.left,
+                inner.right
+            )
+        }
+    }
+
     when {
         condition is BinaryOperNode -> {
             val left = resolveArg(condition.left)
@@ -180,8 +186,21 @@ private fun ViperRatCompiler.compileSimpleIfGoto(node: IfNode) {
                 else -> errorUnexpectedExpression(condition)
             }
         }
+        else -> errorUnexpectedExpression(condition)
     }
 }
+
+private fun Operator.invertOperator(): Operator =
+    when (this) {
+        Operator.EQ -> Operator.NOT_EQ
+        Operator.NOT_EQ -> Operator.EQ
+        Operator.GREAT -> Operator.LESS_EQ
+        Operator.GREAT_EQ -> Operator.LESS
+        Operator.LESS -> Operator.GREAT_EQ
+        Operator.LESS_EQ -> Operator.GREAT
+        else -> this
+    }
+
 
 private fun ViperRatCompiler.compileIfRegValue(operator: Operator, left: RegisterNode, right: NumberNode, label: String,
                                                signed: Boolean, location: SourceLocation) {
@@ -196,14 +215,14 @@ private fun ViperRatCompiler.compileIfRegValue(operator: Operator, left: Registe
                 compileAsmLabel("jnz", label, location)
             }
             Operator.GREAT_EQ -> {
-                // unsigned: r0 >= right  ->  cmpi r0, right; jc label
-                compileAsmRegNum("cmpi", left, right, location)
-                compileAsmLabel("jc", label, location)
-            }
-            Operator.LESS -> {
-                // unsigned: r0 < right  ->  cmpi r0, right; jnc label
+                // unsigned: r0 >= right  ->  cmpi r0, right; jnc label
                 compileAsmRegNum("cmpi", left, right, location)
                 compileAsmLabel("jnc", label, location)
+            }
+            Operator.LESS -> {
+                // unsigned: r0 < right  ->  cmpi r0, right; jc label
+                compileAsmRegNum("cmpi", left, right, location)
+                compileAsmLabel("jc", label, location)
             }
             Operator.GREAT -> {
                 // r0 > right  <=>  r0 >= right + 1
@@ -222,30 +241,20 @@ private fun ViperRatCompiler.compileIfRegValue(operator: Operator, left: Registe
 }
 
 private fun ViperRatCompiler.compileIfWithoutElse(cond: Node, thenBlock: Node, loc: SourceLocation) {
-    when {
-        (thenBlock is CompoundStmt || thenBlock is BinaryOperNode) -> {
-            val endLabel = resolveProcLabel("if_end", loc, true)
-            val ifGotoNode = IfNode(
-                loc,
-                PrefixOperNode(cond.getLocation(), Operator.LOGICAL_NOT, cond),
-                GotoNode(loc, endLabel),
-                null
-            )
-            compileIf(ifGotoNode)
-            compileNode(thenBlock)
-            addLabel(endLabel, loc)
-            // if (expr) {
-            //    b1
-            // }
-            // if (!expr) goto end
-            //   b1
-            // end:
-        }
-
-//        cond is RegisterBitNode && isSingleInstructionNode(thenBlock) -> {
-//            compileIfRegisterBitExpression(cond, false)
-//            compileNode(thenBlock)
-//        }
-        else -> errorUnexpectedExpression(thenBlock)
-    }
+    val endLabel = resolveProcLabel("if_end", loc, true)
+    val ifGotoNode = IfNode(
+        loc,
+        PrefixOperNode(cond.getLocation(), Operator.LOGICAL_NOT, cond),
+        GotoNode(loc, endLabel),
+        null
+    )
+    compileIf(ifGotoNode)
+    compileNode(thenBlock)
+    addLabel(endLabel, loc)
+    // if (expr) {
+    //    b1
+    // }
+    // if (!expr) goto end
+    //   b1
+    // end:
 }
