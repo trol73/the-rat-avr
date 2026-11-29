@@ -17,17 +17,6 @@ data class IoPortBitNode(
         if (bitName.isEmpty()) "\"${port.name}->$bitIndex\"" else "\"${port.name}->$bitName\""
 }
 
-data class UseNode(
-    private val loc: SourceLocation,
-    val reg: Node,
-    val name: String,
-    val capture: Boolean,
-    val isReuse: Boolean = false
-) : Node {
-    override fun getLocation(): SourceLocation = loc
-    override fun toString(): String = "${if (isReuse) "reuse" else "use"} $reg as $name"
-}
-
 data class InternalStructVarNode(
     private val loc: SourceLocation,
     val address: Int,

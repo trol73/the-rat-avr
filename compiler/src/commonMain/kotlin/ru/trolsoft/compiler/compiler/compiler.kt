@@ -21,8 +21,10 @@ import ru.trolsoft.therat.lang.Scanner
 import ru.trolsoft.therat.preprocessor.Preprocessor
 import kotlinx.io.Buffer
 import kotlinx.io.RawSink
+import ru.trolsoft.compiler.general.Use
 import ru.trolsoft.compiler.utils.hexWord
 import ru.trolsoft.compiler.utils.resolvePath
+import ru.trolsoft.therat.avr.buildRegisterNode
 
 abstract class Compiler(
     protected val scanner: Scanner,
@@ -42,6 +44,7 @@ abstract class Compiler(
     protected var totalBytes: Int = 0
     private var lastBlockBytes: Int = 0
 
+    protected val uses = mutableMapOf<String, Use>()
     protected val vars = mutableMapOf<String, Var>()
     protected val procs = mutableMapOf<String, ProcNode>()
     protected val labels = mutableListOf<String>()
@@ -806,6 +809,80 @@ abstract class Compiler(
         }
     }
 
+    protected fun processUse(node: UseNode) {
+        val resolvedReg = if (node.reg is IdentifierNode) {
+            val name = node.reg.name
+            if (uses.containsKey(name)) {
+                uses[name]?.reg ?: node.reg
+            } else if (currentProc != null && currentProc!!.hasUse(name)) {
+                currentProc!!.getUse(name)!!.reg
+            } else {
+                node.reg
+            }
+        } else {
+            node.reg
+        }
+
+        val use = Use(node.name, resolvedReg, node.capture)
+
+        val proc = currentProc
+        if (node.isReuse) {
+            // reuse is only allowed inside procedures
+            if (proc == null) {
+                errorReuseOnlyInProc(node)
+            }
+            // Procedure scope: remove only local aliases pointing to the same register
+            val procToRemove = proc.getUses().entries.filter { (_, u) -> isSameRegister(u.reg, resolvedReg) }
+                .map { it.key }.toSet()
+
+            // Check if a global alias points to the same register (cannot remove global from proc scope)
+            val globalHasSameReg = uses.any { (_, u) -> isSameRegister(u.reg, resolvedReg) }
+
+            // Check if there is any alias pointing to this register (global or local)
+            val hasAnyAliasForReg = procToRemove.isNotEmpty() || globalHasSameReg
+            if (!hasAnyAliasForReg) {
+                errorReuseNoAliasForRegister(node)
+            }
+
+            // If the only alias for this register is global, we cannot remove it
+            if (globalHasSameReg && procToRemove.isEmpty()) {
+                errorReuseNoAliasForRegister(node)
+            }
+
+            // Check if alias with this name still exists (points to a different register)
+            // This check must consider both local and global aliases
+            val hasAliasWithSameName = proc.hasUse(use.name) || uses.containsKey(use.name)
+            if (hasAliasWithSameName) {
+                errorProcUseAlreadyDefined(node)
+            }
+
+            // Check if the alias with this name is the one being removed (meaningless reuse)
+            if (procToRemove.contains(use.name)) {
+                errorProcUseAlreadyDefined(node)
+            }
+
+            procToRemove.forEach { proc.removeUse(it) }
+            proc.addUse(use)
+        } else {
+            // Regular use: error if alias with this name already exists
+            if (proc == null) {
+                if (uses.containsKey(use.name)) {
+                    errorGlobalUseAlreadyDefined(node)
+                }
+                uses[use.name] = use
+            } else {
+                if (proc.hasUse(use.name)) {
+                    errorProcUseAlreadyDefined(node)
+                }
+                if (uses.containsKey(use.name)) {
+                    warning("Name shadowed: ${use.name}", node)
+                }
+                proc.addUse(use)
+            }
+        }
+    }
+
+
 }
 
 fun internalError(): Nothing {
@@ -1035,4 +1112,25 @@ private fun errorUnexpectedFunctionOutput(binop: BinaryOperNode): Nothing {
 
 fun errorAddressOutOfRange(v: VariableNode): Nothing {
     throw CompilerException("Address ${v.variable.offset} out of range", v.getLocation())
+}
+
+private fun errorReuseOnlyInProc(node: UseNode): Nothing {
+    throw CompilerException("reuse is only allowed inside procedures", node.getLocation())
+}
+
+private fun errorGlobalUseAlreadyDefined(node: UseNode): Nothing {
+    throw CompilerException("Global alias ${node.name} already defined", node.getLocation())
+}
+
+private fun errorProcUseAlreadyDefined(node: UseNode): Nothing {
+    throw CompilerException("Local alias ${node.name} already defined", node.getLocation())
+}
+
+private fun errorReuseNoAliasForRegister(node: UseNode): Nothing {
+    val regName = when (val reg = node.reg) {
+        is RegisterNode -> reg.reg
+        is RegisterGroupNode -> reg.buildRegisterNode(0).reg
+        else -> reg.toString()
+    }
+    throw CompilerException("No alias found for register $regName", node.getLocation())
 }

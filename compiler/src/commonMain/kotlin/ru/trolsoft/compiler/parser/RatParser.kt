@@ -60,6 +60,13 @@ abstract class RatParser(
         errorUnexpectedToken(next)
     }
 
+    override fun parseKeyword(t: KeywordToken): Node =
+        when (t.name) {
+            "use" -> parseUseBlock(t)
+            "reuse" -> parseReuseBlock(t)
+            else -> super.parseKeyword(t)
+        }
+
     protected fun parseVarDeclaration(nodes: MutableList<Node>) {
         val name = nextIdentifier()
         when (val comaOrColon = nextToken()) {
@@ -126,9 +133,9 @@ abstract class RatParser(
                 unreadLast()
             }
         }
-
         checkNewLineOrComment()
     }
+
     protected fun parseStructOrUnionDeclaration(type: StructUnion) {
         nextBracket('{')
         skipWhitespace()
@@ -698,4 +705,83 @@ abstract class RatParser(
         }
         return tokens
     }
+
+    protected fun parseUseBlock(t: KeywordToken): Node {
+        val first = parseUseDeclaration(t)
+        var list: MutableList<UseNode>? = null
+        while (!eof()) {
+            val comma = nextToken()
+            if (comma !is CommaToken) {
+                unreadLast()
+                return if (list != null) CompoundStmt(list) else  first
+            }
+            if (list == null) {
+                list = mutableListOf(first)
+            }
+            list.add(parseUseDeclaration(t))
+        }
+        return if (list != null) CompoundStmt(list) else first
+    }
+
+    protected  fun parseReuseBlock(t: KeywordToken): Node {
+        val first = parseReuseDeclaration(t)
+        var list: MutableList<UseNode>? = null
+        while (!eof()) {
+            val comma = nextToken()
+            if (comma !is CommaToken) {
+                unreadLast()
+                return if (list != null) CompoundStmt(list) else  first
+            }
+            if (list == null) {
+                list = mutableListOf(first)
+            }
+            list.add(parseReuseDeclaration(t))
+        }
+        return if (list != null) CompoundStmt(list) else first
+    }
+
+    private fun parseUseDeclaration(t: KeywordToken): UseNode {
+        val reg = parsePrimary()
+        if (reg !is RegisterNode && reg !is RegisterGroupNode && reg !is IdentifierNode && reg !is DotGroupNode) {
+            errorRegisterOrGroupExpected(reg)
+        }
+        nextKeyword("as")
+        val name = nextIdentifier()
+        val capture: Boolean
+        if (!eof()) {
+            val next = nextToken()
+            if (next.isOperator("!")) {
+                capture = true
+            } else {
+                capture = false
+                unreadLast()
+            }
+        } else {
+            capture = false
+        }
+        return UseNode(t.location, reg, name.name, capture)
+    }
+
+    private fun parseReuseDeclaration(t: KeywordToken): UseNode {
+        val reg = parsePrimary()
+        if (reg !is RegisterNode && reg !is RegisterGroupNode && reg !is IdentifierNode && reg !is DotGroupNode) {
+            errorRegisterOrGroupExpected(reg)
+        }
+        nextKeyword("as")
+        val name = nextIdentifier()
+        val capture: Boolean
+        if (!eof()) {
+            val next = nextToken()
+            if (next.isOperator("!")) {
+                capture = true
+            } else {
+                capture = false
+                unreadLast()
+            }
+        } else {
+            capture = false
+        }
+        return UseNode(t.location, reg, name.name, capture, isReuse = true)
+    }
+
 }

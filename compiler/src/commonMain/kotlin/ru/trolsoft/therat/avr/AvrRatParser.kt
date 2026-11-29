@@ -70,13 +70,6 @@ class AvrRatParser(
         return AvrAstNode(vectors, structures, nodes)
     }
 
-    override fun parseKeyword(t: KeywordToken): Node =
-        when (t.name) {
-            "use" -> parseUseBlock(t)
-            "reuse" -> parseReuseBlock(t)
-            else -> super.parseKeyword(t)
-        }
-
     override fun parseDataType(t: DataTypeToken): DataType =
         when (t.name) {
             "byte" -> DataType.BYTE
@@ -248,84 +241,7 @@ class AvrRatParser(
         }
     }
 
-    private fun parseUseDeclaration(t: KeywordToken): UseNode {
-        val reg = parsePrimary()
-        if (reg !is RegisterNode && reg !is RegisterGroupNode && reg !is IdentifierNode && reg !is DotGroupNode) {
-            errorRegisterOrGroupExpected(reg)
-        }
-        nextKeyword("as")
-        val name = nextIdentifier()
-        val capture: Boolean
-        if (!eof()) {
-            val next = nextToken()
-            if (next.isOperator("!")) {
-                capture = true
-            } else {
-                capture = false
-                unreadLast()
-            }
-        } else {
-            capture = false
-        }
-        return UseNode(t.location, reg, name.name, capture)
-    }
 
-
-    private fun parseUseBlock(t: KeywordToken): Node {
-        val first = parseUseDeclaration(t)
-        var list: MutableList<UseNode>? = null
-        while (!eof()) {
-            val comma = nextToken()
-            if (comma !is CommaToken) {
-                unreadLast()
-                return if (list != null) CompoundStmt(list) else  first
-            }
-            if (list == null) {
-                list = mutableListOf(first)
-            }
-            list.add(parseUseDeclaration(t))
-        }
-        return if (list != null) CompoundStmt(list) else first
-    }
-
-    private fun parseReuseBlock(t: KeywordToken): Node {
-        val first = parseReuseDeclaration(t)
-        var list: MutableList<UseNode>? = null
-        while (!eof()) {
-            val comma = nextToken()
-            if (comma !is CommaToken) {
-                unreadLast()
-                return if (list != null) CompoundStmt(list) else  first
-            }
-            if (list == null) {
-                list = mutableListOf(first)
-            }
-            list.add(parseReuseDeclaration(t))
-        }
-        return if (list != null) CompoundStmt(list) else first
-    }
-
-    private fun parseReuseDeclaration(t: KeywordToken): UseNode {
-        val reg = parsePrimary()
-        if (reg !is RegisterNode && reg !is RegisterGroupNode && reg !is IdentifierNode && reg !is DotGroupNode) {
-            errorRegisterOrGroupExpected(reg)
-        }
-        nextKeyword("as")
-        val name = nextIdentifier()
-        val capture: Boolean
-        if (!eof()) {
-            val next = nextToken()
-            if (next.isOperator("!")) {
-                capture = true
-            } else {
-                capture = false
-                unreadLast()
-            }
-        } else {
-            capture = false
-        }
-        return UseNode(t.location, reg, name.name, capture, isReuse = true)
-    }
 
 
 
@@ -540,8 +456,4 @@ class AvrRatParser(
 
 fun errorVectorsAlreadyDefined(token: Token): Nothing {
     throw ParserException("Vectors table already defined", token.location)
-}
-
-private fun errorRegisterOrGroupExpected(node: Node): Nothing {
-    throw ParserException("Register or group expected", node.getLocation())
 }

@@ -4,7 +4,6 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import ru.trolsoft.compiler.compiler.CompilerException
-import ru.trolsoft.therat.avr.compiler.andPrint
 import kotlin.test.Test
 
 class ViperCompilerTest {
@@ -171,7 +170,18 @@ class ViperCompilerTest {
             }
         """.trimIndent())
         r shouldHaveSize 1
-        r.first() shouldBe "store R0, 0"
+        r.first() shouldBe "storei R0, 0"
+    }
+
+    @Test fun `reg = var hex`() {
+        val r = compileHex("""
+            var x: byte
+            
+            proc main() {
+                r0 = x                
+            }
+        """.trimIndent())
+        r shouldBe "9000"
     }
 
     @Test fun `procedures with reg pair arg`() {
@@ -194,4 +204,35 @@ class ViperCompilerTest {
         r[3] shouldBe "drawBy:"
         r[4] shouldBe "syscall 5"
     }
+
+    @Test fun `functions calls with default args`() {
+        val r = compileCode("""
+            const DEFAULT_COLOR = 0
+            
+            proc drawObject(x: r4, y: r5) {
+                drawObjectBy(color: DEFAULT_COLOR, x: r4, y: r5)
+            }
+            
+            proc drawObjectBy(color: RX, x: r4, y: r5) {
+            }
+        """.trimIndent())
+        r shouldHaveSize 4
+        r[0] shouldBe "drawObject:"
+        r[1] shouldBe "movi R3, 0"
+        r[2] shouldBe "movi R2, 0"
+        r[3] shouldBe "drawObjectBy:"
+    }
+
+    @Test fun `local use alias`() {
+        val r = compileProc("""
+            use r5 as x
+            use r6 as y
+            x = 1
+            y = 2
+        """.trimIndent())
+        r shouldHaveSize 2
+        r[0] shouldBe "movi R5, 1"
+        r[1] shouldBe "movi R6, 2"
+    }
+
 }

@@ -56,6 +56,7 @@ import ru.trolsoft.compiler.parser.RegisterNode
 import ru.trolsoft.compiler.parser.SaveregsNode
 import ru.trolsoft.compiler.parser.StringLiteralNode
 import ru.trolsoft.compiler.parser.SuffixOperNode
+import ru.trolsoft.compiler.parser.UseNode
 import ru.trolsoft.compiler.parser.VarDeclarationNode
 import ru.trolsoft.compiler.parser.VariableNode
 import ru.trolsoft.compiler.parser.errorNumberExpected
@@ -107,7 +108,7 @@ class ViperRatCompiler(
                 is ProcNode -> compileProc(node)
                 is VarDeclarationNode -> processVar(node)
                 is DataArrayDeclarationNode -> processVar(node)
-                //is UseNode -> processUse(node)
+                is UseNode -> processUse(node)
                 is DirectiveNode -> processDirective(node)
                 is LabelNode -> addProcLabel(node.name, node.getLocation())
                 is DataBlockNode -> compileDataBlock(node, true)
@@ -338,7 +339,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
 //            is DoWhileNode -> compileDoWhile(this, node)
             is DataBlockNode -> compileDataBlock(node, true)
             is FunctionCallNode -> compileInlineOrNextCall(node, ast?.nodes ?: emptyList())
-//            is UseNode -> processUse(node)
+            is UseNode -> processUse(node)
             is SaveregsNode -> processSaveregs(node)
 //            is BreakNode -> processBreak(node)
             is ConstValueNode -> { /* already processed */ }

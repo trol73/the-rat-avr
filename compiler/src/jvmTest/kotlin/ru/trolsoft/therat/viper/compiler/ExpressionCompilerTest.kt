@@ -76,6 +76,11 @@ class ExpressionCompilerTest {
         r[2] shouldBe "add R0, R0"
     }
 
+    @Test fun `r0 &= 8`() {
+        val r = compileProc("r0 &= 8")
+        r shouldHaveSize 1
+        r.first() shouldBe "andi R0, 8"
+    }
 
 
 //    @Test fun `RX += RY`() {

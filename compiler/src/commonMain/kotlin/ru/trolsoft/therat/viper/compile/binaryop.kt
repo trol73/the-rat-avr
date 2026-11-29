@@ -209,6 +209,8 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
         src is RegisterNode -> {
             if (dest.reg != src.reg) {
                 compileAsmRegReg("mov", dest, src, loc)
+            } else if (dest.reg == src.reg) {
+                // do nothing
             } else {
                 errorUnsupportedOperation(src)
             }
@@ -220,7 +222,7 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
             if (src.variable.offset > 0xff) {
                 errorAddressOutOfRange(src)
             }
-            compileAsmRegNum("store", dest, src.variable.offset, src.getLocation())
+            compileAsmRegNum("storei", dest, src.variable.offset, src.getLocation())
         }
 //        src is MemArrayNode -> {
 //            errorUnsupportedOperation(src)
@@ -489,13 +491,13 @@ fun ViperRatCompiler.compileOrAndXorAssignOp(binop: BinaryOperNode) {
 
     when (right) {
         is NumberNode -> {
-            if (!left.isR0()) {
+            if (left !is RegisterNode || !left.isR0()) {
                 errorWrongExpression(binop)
             }
             when (binop.operator) {
-                Operator.AND_ASSIGN -> compileAsmNum("andi", right, binop.getLocation())
-                Operator.OR_ASSIGN -> compileAsmNum("ori", right, binop.getLocation())
-                Operator.XOR_ASSIGN -> compileAsmNum("xori", right, binop.getLocation())
+                Operator.AND_ASSIGN -> compileAsmRegNum("andi", left, right, binop.getLocation())
+                Operator.OR_ASSIGN -> compileAsmRegNum("ori", left, right, binop.getLocation())
+                Operator.XOR_ASSIGN -> compileAsmRegNum("xori", left, right, binop.getLocation())
                 else -> errorWrongExpression(binop)
             }
         }

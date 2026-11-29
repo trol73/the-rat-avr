@@ -49,14 +49,6 @@ data class Procedure (
 
     fun getUses(): Map<String, Use> = uses
 
-    private fun isSameRegister(a: Node, b: Node): Boolean {
-        if (a === b) return true
-        if (a is RegisterNode && b is RegisterNode) {
-            return a.reg == b.reg
-        }
-        return false
-    }
-
     fun addConst(name: String, expr: Node) {
         constValues[name] = expr
     }
@@ -65,3 +57,12 @@ data class Procedure (
 
     fun getConst(name: String): Node? = constValues[name]
 }
+
+fun isSameRegister(a: Node, b: Node): Boolean =
+    if (a === b) {
+        true
+    } else if (a is RegisterNode && b is RegisterNode) {
+        a.reg == b.reg
+    } else {
+        false
+    }

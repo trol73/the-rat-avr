@@ -114,3 +114,7 @@ fun errorCommaOrCloseBracketExpected(token: Token): Nothing {
 fun errorTemplateAlreadyExists(token: IdentifierToken): Nothing {
     throw ParserException("Template '${token.name} already exists", token.location)
 }
+
+fun errorRegisterOrGroupExpected(node: Node): Nothing {
+    throw ParserException("Register or group expected", node.getLocation())
+}

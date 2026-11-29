@@ -194,6 +194,17 @@ data class AssemblerInstrNode(private val loc: SourceLocation, val instr: String
     override fun getLocation(): SourceLocation = loc
 }
 
+data class UseNode(
+    private val loc: SourceLocation,
+    val reg: Node,
+    val name: String,
+    val capture: Boolean,
+    val isReuse: Boolean = false
+) : Node {
+    override fun getLocation(): SourceLocation = loc
+    override fun toString(): String = "${if (isReuse) "reuse" else "use"} $reg as $name"
+}
+
 data class DoWhileNode(
     private val loc: SourceLocation,
     val body: CompoundStmt,
