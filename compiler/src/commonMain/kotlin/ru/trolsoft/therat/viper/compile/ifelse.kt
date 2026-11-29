@@ -114,7 +114,14 @@ private fun ViperRatCompiler.compileIfWithEmptyThenBlock(node: IfNode) {
 fun ViperRatCompiler.resolveConditionAndBreakAndContinue(ifNode: IfNode): IfNode {
     val thenBlock = tryUnpackCompoundStmt(ifNode.thenBlock)
     val elseBlock = if (ifNode.elseBlock != null ) tryUnpackCompoundStmt(ifNode.elseBlock) else ifNode.elseBlock
-    val cond = resolveArg(ifNode.cond)
+    val cond = resolveArg(ifNode.cond).let { resolved ->
+        // Handle NOT-wrapped conditions (from inverted if-else)
+        if (resolved is PrefixOperNode && resolved.operator == Operator.LOGICAL_NOT) {
+            resolveArg(resolved.expression)
+        } else {
+            resolved
+        }
+    }
     val resolvedThen = when (thenBlock) {
         is BreakNode -> {
             val endLabel = getCycleEndLabel() ?: errorParentCycleNotFound(thenBlock)
@@ -181,12 +188,30 @@ private fun ViperRatCompiler.compileIfRegValue(operator: Operator, left: Registe
     if (left.isR0()) {
         when (operator) {
             Operator.EQ -> {
-                compileAsmNum("cpi", right, location)
+                compileAsmRegNum("cmpi", left, right, location)
                 compileAsmLabel("jz", label, location)
             }
             Operator.NOT_EQ -> {
-                compileAsmNum("cpi", right, location)
+                compileAsmRegNum("cmpi", left, right, location)
                 compileAsmLabel("jnz", label, location)
+            }
+            Operator.GREAT_EQ -> {
+                // unsigned: r0 >= right  ->  cmpi r0, right; jc label
+                compileAsmRegNum("cmpi", left, right, location)
+                compileAsmLabel("jc", label, location)
+            }
+            Operator.LESS -> {
+                // unsigned: r0 < right  ->  cmpi r0, right; jnc label
+                compileAsmRegNum("cmpi", left, right, location)
+                compileAsmLabel("jnc", label, location)
+            }
+            Operator.GREAT -> {
+                // r0 > right  <=>  r0 >= right + 1
+                compileIfRegValue(Operator.GREAT_EQ, left, NumberNode(right.getLocation(), right.value + 1), label, signed, location)
+            }
+            Operator.LESS_EQ -> {
+                // r0 <= right  <=>  r0 < right + 1
+                compileIfRegValue(Operator.LESS, left, NumberNode(right.getLocation(), right.value + 1), label, signed, location)
             }
             else -> errorUnexpectedExpression(left)
         }
