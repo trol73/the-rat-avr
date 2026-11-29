@@ -12,8 +12,8 @@ import ru.trolsoft.compiler.parser.*
 fun decomposeIf(node: IfNode, labelPrefix: String, result: MutableList<Node>) {
     val cond = node.cond
     val label = (node.thenBlock as GotoNode).label
-    when {
-        cond is BinaryOperNode && cond.operator == Operator.LOGICAL_AND -> {
+    when (cond) {
+        is BinaryOperNode if cond.operator == Operator.LOGICAL_AND -> {
             // if (a && b) goto lbl        -> if (!a) goto @end    if (b) goto lbl     @end:
             val labelEnd = "$labelPrefix@end"
             val a = buildIfGotoNode(cond.left, labelEnd, true)
@@ -23,7 +23,8 @@ fun decomposeIf(node: IfNode, labelPrefix: String, result: MutableList<Node>) {
             result.add(LabelNode(cond.getLocation(), labelEnd))
             return
         }
-        cond is BinaryOperNode && cond.operator == Operator.LOGICAL_OR -> {
+
+        is BinaryOperNode if cond.operator == Operator.LOGICAL_OR -> {
             // if (a || b) goto lbl        -> if (a) goto lbl      if (b) goto lbl
             val a = buildIfGotoNode(cond.left, label)
             val b = buildIfGotoNode(cond.right, label)
@@ -31,10 +32,10 @@ fun decomposeIf(node: IfNode, labelPrefix: String, result: MutableList<Node>) {
             decomposeIf(b, "$labelPrefix@or2", result)
             return
         }
-        cond is PrefixOperNode && cond.operator == Operator.LOGICAL_NOT -> {
-            val expr = cond.expression
-            when {
-                expr is BinaryOperNode && expr.operator == Operator.LOGICAL_AND -> {
+
+        is PrefixOperNode if cond.operator == Operator.LOGICAL_NOT -> {
+            when (val expr = cond.expression) {
+                is BinaryOperNode if expr.operator == Operator.LOGICAL_AND -> {
                     // if (!(a && b)) goto lbl = if (!a || !b) goto lbl
                     // if (!(a && b)) goto lbl     -> if (!a) goto lbl     if (!b) goto lbl
                     val a = buildIfGotoNode(expr.left, label, true)
@@ -43,7 +44,8 @@ fun decomposeIf(node: IfNode, labelPrefix: String, result: MutableList<Node>) {
                     decomposeIf(b, "$labelPrefix@not_and2", result)
                     return
                 }
-                expr is BinaryOperNode && expr.operator == Operator.LOGICAL_OR -> {
+
+                is BinaryOperNode if expr.operator == Operator.LOGICAL_OR -> {
                     // if (!(a || b)) goto lbl = if (!a && !b) goto lbl
                     // if (!(a || b)) goto lbl     -> if (a) goto @end     if (!b) goto lbl    @end:
                     val labelEnd = "$labelPrefix@end"
@@ -54,14 +56,19 @@ fun decomposeIf(node: IfNode, labelPrefix: String, result: MutableList<Node>) {
                     result.add(LabelNode(cond.getLocation(), labelEnd))
                     return
                 }
-                expr is PrefixOperNode && expr.operator == Operator.LOGICAL_NOT -> {
+
+                is PrefixOperNode if expr.operator == Operator.LOGICAL_NOT -> {
                     // if (!(!a)) goto lbl = if (a) goto lbl
                     val a = buildIfGotoNode(expr.expression, label)
                     decomposeIf(a, labelPrefix, result)
                     return
                 }
+
+//                else -> errorUnsupportedOperation(expr)
             }
         }
+
+//        else -> errorUnsupportedOperation(cond)
     }
     result.add(node)
 }

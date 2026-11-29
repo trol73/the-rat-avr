@@ -76,16 +76,17 @@ private fun AvrRatCompiler.compileIfGoto(node: IfNode) {
 }
 
 private fun AvrRatCompiler.compileIfWithEmptyThenBlock(node: IfNode) {
-    val endLabel = resolveProcLabel("if_end", node.getLocation(), true)
+    val loc = node.getLocation()
+    val endLabel = resolveProcLabel("if_end", loc, true)
     val ifGotoNode = IfNode(
         node.getLocation(),
         node.cond,
-        GotoNode(node.getLocation(), endLabel),
+        GotoNode(loc, endLabel),
         null
     )
     compileIf(ifGotoNode)
     compileNode(tryUnpackCompoundStmt(node.elseBlock!!))
-    addLabel(endLabel, node.getLocation())
+    addLabel(endLabel, loc)
     // if (expr) {
     // } else {
     //   b2

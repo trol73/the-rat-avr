@@ -198,7 +198,7 @@ private fun ViperRatCompiler.compileIfRegValue(operator: Operator, left: Registe
 
 private fun ViperRatCompiler.compileIfWithoutElse(cond: Node, thenBlock: Node, loc: SourceLocation) {
     when {
-        thenBlock is CompoundStmt -> {
+        (thenBlock is CompoundStmt || thenBlock is BinaryOperNode) -> {
             val endLabel = resolveProcLabel("if_end", loc, true)
             val ifGotoNode = IfNode(
                 loc,
@@ -221,5 +221,6 @@ private fun ViperRatCompiler.compileIfWithoutElse(cond: Node, thenBlock: Node, l
 //            compileIfRegisterBitExpression(cond, false)
 //            compileNode(thenBlock)
 //        }
+        else -> errorUnexpectedExpression(thenBlock)
     }
 }
