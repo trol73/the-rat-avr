@@ -84,10 +84,16 @@ class ExpressionCompilerTest {
     }
 
     @Test fun `r0 = r6 + 0x30`() {
-        val r = compileProc("r0 = r6 + 0x30").andPrint()
+        val r = compileProc("r0 = r6 + 0x30")
         r shouldHaveSize 2
         r[0] shouldBe "mov R0, R6"
         r[1] shouldBe "addi R0, 48"
+    }
+
+    @Test fun `r0 shl= 1`() {
+        val r = compileProc("r0 <<= 1")
+        r shouldHaveSize 1
+        r[0] shouldBe "rol R0"
     }
 
 //    @Test fun `RX += RY`() {

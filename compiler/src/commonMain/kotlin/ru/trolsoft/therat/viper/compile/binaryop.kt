@@ -531,11 +531,11 @@ fun ViperRatCompiler.compileShiftAssignOp(binop: BinaryOperNode) {
     if (right !is NumberNode) {
         errorWrongExpression(binop)
     }
-    if (left.isR0()) {
+    if (left.isR0() && left is RegisterNode) {
         for (i in 1..right.value) {
             when (binop.operator) {
-                Operator.SHL_ASSIGN -> compileAsm("rol", binop.getLocation())
-                Operator.SHR_ASSIGN -> compileAsm("ror", binop.getLocation())
+                Operator.SHL_ASSIGN -> compileAsmReg("rol", left, binop.getLocation())
+                Operator.SHR_ASSIGN -> compileAsmReg("ror", left, binop.getLocation())
                 else -> internalError()
             }
         }

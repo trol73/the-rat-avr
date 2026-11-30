@@ -12,7 +12,7 @@ class IfTest {
             if (r0 >= 10) {
                 r0 = 0
             }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
         r shouldHaveSize 4
         val lblEnd = r[3].removeSuffix(":")
         r[0] shouldBe "cmpi R0, 10"
@@ -26,7 +26,7 @@ class IfTest {
             if (r0 == 0) {
                 nop
             }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
         r shouldHaveSize 4
         val lblEnd = r[3].removeSuffix(":")
         r[0] shouldBe "cmpi R0, 0"
@@ -40,7 +40,7 @@ class IfTest {
             if (r0 == 1) {
                 nop
             }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
         r shouldHaveSize 4
         val lblEnd = r[3].removeSuffix(":")
         r[0] shouldBe "cmpi R0, 1"
@@ -59,6 +59,15 @@ class IfTest {
         r[3] shouldBe "$lblIfEnd:"
     }
 
+    @Test fun `if (r0 &= 1) halt`() {
+        val r = compileProc("if (r0 &= 1) halt")
+        r shouldHaveSize 4
+        val lblIfEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "andi R0, 1"
+        r[1] shouldBe "jz $lblIfEnd"
+        r[2] shouldBe "halt"
+        r[3] shouldBe "$lblIfEnd:"
+    }
     @Test fun `if (r0 &= bitmask(7)) nop halt`() {
         val r = compileProc("""
             if (r0 &= bitmask(7)) {
