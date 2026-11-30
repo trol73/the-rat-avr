@@ -3,6 +3,7 @@ package ru.trolsoft.therat
 import kotlinx.io.*
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import ru.trolsoft.compiler.compiler.Compiler
 import ru.trolsoft.compiler.compiler.CompilerException
 import ru.trolsoft.compiler.generator.Endian
 import ru.trolsoft.compiler.generator.GeneratorException
@@ -361,15 +362,19 @@ private fun compileAvr(
         compiler.saveHex(outPath)
         val mapBasePath = if (outPath.lowercase().endsWith(".hex")) outPath.substring(0, outPath.length-4) else outPath
         compiler.saveMap("$mapBasePath.map")
-        val freeSize = compiler.getFreeFlashSize()
-        if (freeSize >= 0) {
-            console.stdout.println("Program size: ${compiler.getOutputSize()} (free: $freeSize)")
-        } else {
-            console.stdout.println("Program size: ${compiler.getOutputSize()}")
-        }
-        console.stdout.println("RAM size: ${compiler.getRamSize()}")
+        printSizeInfo(console, compiler)
     }
     return true
+}
+
+private fun printSizeInfo(console: ConsoleReporter, compiler: Compiler) {
+    val freeSize = compiler.getFreeFlashSize()
+    if (freeSize >= 0) {
+        console.stdout.println("Program size: ${compiler.getOutputSize()} (free: $freeSize)")
+    } else {
+        console.stdout.println("Program size: ${compiler.getOutputSize()}")
+    }
+    console.stdout.println("RAM size: ${compiler.getRamSize()}")
 }
 
 fun compileIntel808x(
@@ -451,6 +456,7 @@ fun compileViper(
             compiler.saveBinary(outPath)
         }
     }
+    printSizeInfo(console, compiler)
 }
 
 

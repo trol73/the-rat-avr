@@ -88,7 +88,6 @@ class ViperRatCompiler(
     private val structures = mutableMapOf<String, StructuredData>()
     private val externalAddresses = mutableMapOf<String, Int>()
     private val constValues = mutableMapOf<String, Node>()
-    private var variableOffset: Int = 0
     private var outputStartOffset: Int? = null
     private var varBaseOffset: Int = 0//? = null
 

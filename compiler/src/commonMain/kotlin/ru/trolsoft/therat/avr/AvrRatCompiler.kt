@@ -33,7 +33,6 @@ open class AvrRatCompiler(
     private val structures = mutableMapOf<String, StructuredData>()
     private val constValues = mutableMapOf<String, Node>()
     private var _device: AvrDevice? = null
-    private var variableOffset: Int = 0
     private var pendingPadToNode: DirectiveNode? = null
 
     private var ast: AvrAstNode? = null
@@ -1809,7 +1808,6 @@ open class AvrRatCompiler(
             else -> false
         }
 
-    fun getRamSize(): Int = variableOffset
 
     override fun getFreeFlashSize(): Int = getDevice().flashSize - getOutputSize()
 

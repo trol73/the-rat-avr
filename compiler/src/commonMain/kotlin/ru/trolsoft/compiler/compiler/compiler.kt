@@ -52,6 +52,7 @@ abstract class Compiler(
     protected val externalProcs = mutableMapOf<String, ProcNode>()
     internal val cycles = Stack<CycleBlock>()
     protected val inlineCallStack = mutableListOf<ProcNode>()
+    protected var variableOffset: Int = 0
 
     private var encoding: String? = null
     protected var inlineLabel = ""
@@ -76,6 +77,7 @@ abstract class Compiler(
     protected fun getExternProc(name: String): ProcNode? = externalProcs[name]
     internal fun getCycleStartLabel(): String? = cycles.peek()?.startLabel
     internal fun getCycleEndLabel(): String? = cycles.peek()?.endLabel
+    fun getRamSize(): Int = variableOffset
 
     fun compile(filePath: String) {
         val stream = ppc.process(filePath)
