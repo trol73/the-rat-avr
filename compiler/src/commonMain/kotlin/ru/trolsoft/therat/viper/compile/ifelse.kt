@@ -162,8 +162,10 @@ private fun ViperRatCompiler.compileSimpleIfGoto(node: IfNode) {
         cond
     }
 
-    // Handle NOT-wrapped conditions: invert the comparison operator
+    // Handle NOT-wrapped conditions: track negation for AND_ASSIGN, invert comparison operators
+    var wasNegated = false
     if (condition is PrefixOperNode && condition.operator == Operator.LOGICAL_NOT) {
+        wasNegated = true
         val inner = condition.expression
         if (inner is BinaryOperNode) {
             condition = BinaryOperNode(
@@ -177,11 +179,19 @@ private fun ViperRatCompiler.compileSimpleIfGoto(node: IfNode) {
 
     when {
         condition is BinaryOperNode -> {
-            val left = resolveArg(condition.left)
-            val right = resolveArg(condition.right)
-            when {
-                left is RegisterNode && right is NumberNode -> {
-                    compileIfRegValue(condition.operator, left, right, label, signed, node.getLocation())
+            when (condition.operator) {
+                Operator.EQ, Operator.NOT_EQ, Operator.GREAT, Operator.GREAT_EQ, Operator.LESS, Operator.LESS_EQ -> {
+                    val left = resolveArg(condition.left)
+                    val right = resolveArg(condition.right)
+                    when {
+                        left is RegisterNode && right is NumberNode -> {
+                            compileIfRegValue(condition.operator, left, right, label, signed, node.getLocation())
+                        }
+                        else -> errorUnexpectedExpression(condition)
+                    }
+                }
+                Operator.AND_ASSIGN, Operator.OR_ASSIGN, Operator.XOR_ASSIGN -> {
+                    compileAssignOpJump(condition, label, wasNegated)
                 }
                 else -> errorUnexpectedExpression(condition)
             }
@@ -200,6 +210,24 @@ private fun Operator.invertOperator(): Operator =
         Operator.LESS_EQ -> Operator.GREAT
         else -> this
     }
+
+private fun ViperRatCompiler.compileAssignOpJump(binop: BinaryOperNode, label: String, negated: Boolean) {
+    // Delegate expression compilation (andi/ori/xori) to compileBinaryOp, then jump based on negation.
+    compileBinaryOp(binop)
+    // jz if positive (bit NOT set), jnz if negated (bit IS set)
+    compileAsmLabel(if (negated) "jnz" else "jz", label, binop.getLocation())
+}
+
+private fun ViperRatCompiler.compileFallbackIf(cond: Node, endLabel: String, loc: SourceLocation) {
+    // Wrap in NOT and delegate to existing compileIf logic (cmpi + jump).
+    val ifGotoNode = IfNode(
+        loc,
+        PrefixOperNode(cond.getLocation(), Operator.LOGICAL_NOT, cond),
+        GotoNode(loc, endLabel),
+        null
+    )
+    compileIf(ifGotoNode)
+}
 
 
 private fun ViperRatCompiler.compileIfRegValue(operator: Operator, left: RegisterNode, right: NumberNode, label: String,
@@ -242,13 +270,41 @@ private fun ViperRatCompiler.compileIfRegValue(operator: Operator, left: Registe
 
 private fun ViperRatCompiler.compileIfWithoutElse(cond: Node, thenBlock: Node, loc: SourceLocation) {
     val endLabel = resolveProcLabel("if_end", loc, true)
-    val ifGotoNode = IfNode(
-        loc,
-        PrefixOperNode(cond.getLocation(), Operator.LOGICAL_NOT, cond),
-        GotoNode(loc, endLabel),
-        null
-    )
-    compileIf(ifGotoNode)
+
+    // Handle AND/OR/XOR_ASSIGN by delegating to a single helper method.
+    val resolved = resolveArg(cond)
+    when (resolved) {
+        is PrefixOperNode -> {
+            // Handle !(r0 op= bitmask(N)) — negated assign
+            if (resolved.operator == Operator.LOGICAL_NOT && resolved.expression is BinaryOperNode) {
+                val inner = resolved.expression
+                if (inner.operator == Operator.AND_ASSIGN || inner.operator == Operator.OR_ASSIGN || inner.operator == Operator.XOR_ASSIGN) {
+                    compileAssignOpJump(inner, endLabel, negated = true)
+                } else {
+                    compileFallbackIf(cond, endLabel, loc)
+                }
+            } else {
+                compileFallbackIf(cond, endLabel, loc)
+            }
+        }
+
+        is BinaryOperNode -> {
+            when (resolved.operator) {
+                Operator.AND_ASSIGN, Operator.OR_ASSIGN, Operator.XOR_ASSIGN -> {
+                    compileAssignOpJump(resolved, endLabel, negated = false)
+                }
+
+                else -> {
+                    compileFallbackIf(cond, endLabel, loc)
+                }
+            }
+        }
+
+        else -> {
+            compileFallbackIf(cond, endLabel, loc)
+        }
+    }
+
     compileNode(thenBlock)
     addLabel(endLabel, loc)
     // if (expr) {

@@ -48,4 +48,161 @@ class IfTest {
         r[2] shouldBe "nop"
         r[3] shouldBe "$lblEnd:"
     }
+
+    @Test fun `if (r0 &= bitmask(1)) halt`() {
+        val r = compileProc("if (r0 &= bitmask(1)) halt")
+        r shouldHaveSize 4
+        val lblIfEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "andi R0, 0b10"
+        r[1] shouldBe "jz $lblIfEnd"
+        r[2] shouldBe "halt"
+        r[3] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (r0 &= bitmask(7)) nop halt`() {
+        val r = compileProc("""
+            if (r0 &= bitmask(7)) {
+                nop
+                halt
+            }
+        """.trimIndent())
+        r shouldHaveSize 5
+        val lblIfEnd = r[4].removeSuffix(":")
+        r[0] shouldBe "andi R0, 0b10000000"
+        r[1] shouldBe "jz $lblIfEnd"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "halt"
+        r[4] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (!(r0 &= bitmask(1))) halt`() {
+        val r = compileProc("if (!(r0 &= bitmask(1))) halt")
+        r shouldHaveSize 4
+        val lblIfEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "andi R0, 0b10"
+        r[1] shouldBe "jnz $lblIfEnd"
+        r[2] shouldBe "halt"
+        r[3] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (!(r0 &= bitmask(7))) nop halt`() {
+        val r = compileProc("""
+            if (!(r0 &= bitmask(7))) {
+                nop
+                halt
+            }
+        """.trimIndent())
+        r shouldHaveSize 5
+        val lblIfEnd = r[4].removeSuffix(":")
+        r[0] shouldBe "andi R0, 0b10000000"
+        r[1] shouldBe "jnz $lblIfEnd"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "halt"
+        r[4] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (r0 or= bitmask(1)) halt`() {
+        val r = compileProc("if (r0 |= bitmask(1)) halt")
+        r shouldHaveSize 4
+        val lblIfEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "ori R0, 0b10"
+        r[1] shouldBe "jz $lblIfEnd"
+        r[2] shouldBe "halt"
+        r[3] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (r0 or= bitmask(7)) nop halt`() {
+        val r = compileProc("""
+            if (r0 |= bitmask(7)) {
+                nop
+                halt
+            }
+        """.trimIndent())
+        r shouldHaveSize 5
+        val lblIfEnd = r[4].removeSuffix(":")
+        r[0] shouldBe "ori R0, 0b10000000"
+        r[1] shouldBe "jz $lblIfEnd"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "halt"
+        r[4] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (!(r0 or= bitmask(1))) halt`() {
+        val r = compileProc("if (!(r0 |= bitmask(1))) halt")
+        r shouldHaveSize 4
+        val lblIfEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "ori R0, 0b10"
+        r[1] shouldBe "jnz $lblIfEnd"
+        r[2] shouldBe "halt"
+        r[3] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (!(r0 or= bitmask(7))) nop halt`() {
+        val r = compileProc("""
+            if (!(r0 |= bitmask(7))) {
+                nop
+                halt
+            }
+        """.trimIndent())
+        r shouldHaveSize 5
+        val lblIfEnd = r[4].removeSuffix(":")
+        r[0] shouldBe "ori R0, 0b10000000"
+        r[1] shouldBe "jnz $lblIfEnd"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "halt"
+        r[4] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (r0 ^= bitmask(1)) halt`() {
+        val r = compileProc("if (r0 ^= bitmask(1)) halt")
+        r shouldHaveSize 4
+        val lblIfEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "xori R0, 0b10"
+        r[1] shouldBe "jz $lblIfEnd"
+        r[2] shouldBe "halt"
+        r[3] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (r0 ^= bitmask(7)) nop halt`() {
+        val r = compileProc("""
+            if (r0 ^= bitmask(7)) {
+                nop
+                halt
+            }
+        """.trimIndent())
+        r shouldHaveSize 5
+        val lblIfEnd = r[4].removeSuffix(":")
+        r[0] shouldBe "xori R0, 0b10000000"
+        r[1] shouldBe "jz $lblIfEnd"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "halt"
+        r[4] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (!(r0 ^= bitmask(1))) halt`() {
+        val r = compileProc("if (!(r0 ^= bitmask(1))) halt")
+        r shouldHaveSize 4
+        val lblIfEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "xori R0, 0b10"
+        r[1] shouldBe "jnz $lblIfEnd"
+        r[2] shouldBe "halt"
+        r[3] shouldBe "$lblIfEnd:"
+    }
+
+    @Test fun `if (!(r0 ^= bitmask(7))) nop halt`() {
+        val r = compileProc("""
+            if (!(r0 ^= bitmask(7))) {
+                nop
+                halt
+            }
+        """.trimIndent())
+        r shouldHaveSize 5
+        val lblIfEnd = r[4].removeSuffix(":")
+        r[0] shouldBe "xori R0, 0b10000000"
+        r[1] shouldBe "jnz $lblIfEnd"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "halt"
+        r[4] shouldBe "$lblIfEnd:"
+    }
+
 }
