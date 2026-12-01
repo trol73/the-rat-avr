@@ -24,9 +24,8 @@ class ViperRatCompiler(
 ) {
     private val structures = mutableMapOf<String, StructuredData>()
     private val externalAddresses = mutableMapOf<String, Int>()
-    private val constValues = mutableMapOf<String, Node>()
     private var outputStartOffset: Int? = null
-    private var varBaseOffset: Int = 0//? = null
+    private var varBaseOffset: Int = 0
 
     private var ast: ViperAstNode? = null
 
@@ -652,13 +651,6 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             errorVariableAlreadyExists(variable.name, node)
         }
         vars[variable.name] = variable
-    }
-
-    private fun processConst(node: ConstValueNode) {
-        if (constValues.containsKey(node.name)) {
-            errorConstantAlreadyDefined(node.name, node)
-        }
-        constValues[node.name] = node.expr
     }
 
     private fun processDirective(node: DirectiveNode) {

@@ -5,6 +5,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import ru.trolsoft.compiler.compiler.CompilerException
 import ru.trolsoft.therat.avr.compiler.andPrint
+
 import kotlin.test.Test
 
 class ViperCompilerTest {
@@ -285,4 +286,17 @@ class ViperCompilerTest {
         r[3] shouldBe "movi R4, 0xA"
     }
 
+    @Test fun `array with const size`() {
+        val r = compileCode("""
+            const SIZE = 10
+            var a: byte[SIZE]
+            
+            proc main() {
+                r0 = sizeof(a)
+            }
+        """.trimIndent()).andPrint()
+
+        r shouldHaveSize 1
+        r.first() shouldBe "movi R0, 10"
+    }
 }

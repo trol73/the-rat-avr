@@ -44,6 +44,7 @@ abstract class Compiler(
     protected var totalBytes: Int = 0
     private var lastBlockBytes: Int = 0
 
+    protected val constValues = mutableMapOf<String, Node>()
     protected val uses = mutableMapOf<String, Use>()
     protected val vars = mutableMapOf<String, Var>()
     protected val procs = mutableMapOf<String, ProcNode>()
@@ -304,7 +305,7 @@ abstract class Compiler(
         forGens { validate() }
     }
 
-    open fun calculateConst(node: Node): Int {
+    open fun calculateConst(node: Node): Int =
         when (node) {
             is NumberNode -> return node.value
             is VariableNode -> return node.address
@@ -326,10 +327,14 @@ abstract class Compiler(
                 }
             }
 
-            is IdentifierNode -> errorUndefinedIdentifier(node)
+            is IdentifierNode -> {
+                val c = constValues[node.name] ?: errorUndefinedIdentifier(node)
+                return calculateConst(c)
+            }
+
             else -> errorWrongExpression(node)
         }
-    }
+
     private fun Boolean.toInt() = if (this) 1 else 0
 
     private fun BinaryOperNode.calcConst(operation: (l: Int, t: Int) -> Int) =
@@ -671,6 +676,13 @@ abstract class Compiler(
                 s.str[pos]
             )
         )
+
+    protected fun processConst(node: ConstValueNode) {
+        if (constValues.containsKey(node.name)) {
+            errorConstantAlreadyDefined(node.name, node)
+        }
+        constValues[node.name] = node.expr
+    }
 
     protected fun processEncodingDirective(node: DirectiveNode) {
         val args = node.args ?: errorArgumentExpected(node)

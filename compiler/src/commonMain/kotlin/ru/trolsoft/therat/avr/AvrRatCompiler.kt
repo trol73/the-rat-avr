@@ -31,7 +31,7 @@ open class AvrRatCompiler(
     internal val pins = mutableMapOf<String, Pin>()
     internal val buses = mutableMapOf<String, List<Pin>>()
     private val structures = mutableMapOf<String, StructuredData>()
-    private val constValues = mutableMapOf<String, Node>()
+
     private var _device: AvrDevice? = null
     private var pendingPadToNode: DirectiveNode? = null
 
@@ -898,7 +898,9 @@ open class AvrRatCompiler(
                 val v = Var(node.name, node.dataType, null, variableOffset, node.structName)
                 variableOffset += v.getRamSize()
 
-                if (variableOffset > getDevice().ramSize) errorNoRam(variableOffset, getDevice().ramSize, node.getLocation())
+                if (variableOffset > getDevice().ramSize) {
+                    errorNoRam(variableOffset, getDevice().ramSize, node.getLocation())
+                }
                 v
             }
 
@@ -906,7 +908,9 @@ open class AvrRatCompiler(
                 val size = calculateConst(node.size)
                 val v = Var(node.name, node.dataType, size, variableOffset, node.structName)
                 variableOffset += v.getRamSize()
-                if (variableOffset > getDevice().ramSize) errorNoRam(variableOffset, getDevice().ramSize, node.getLocation())
+                if (variableOffset > getDevice().ramSize) {
+                    errorNoRam(variableOffset, getDevice().ramSize, node.getLocation())
+                }
                 v
             }
 
@@ -1009,13 +1013,6 @@ open class AvrRatCompiler(
             "pad_to" -> processPadToDirective(node)
             else -> errorInvalidDirective(node)
         }
-    }
-
-    private fun processConst(node: ConstValueNode) {
-        if (constValues.containsKey(node.name)) {
-            errorConstantAlreadyDefined(node.name, node)
-        }
-        constValues[node.name] = node.expr
     }
 
     private fun processOrgDirective(node: DirectiveNode) {
