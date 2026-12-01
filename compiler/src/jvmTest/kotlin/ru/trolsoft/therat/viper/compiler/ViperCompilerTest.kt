@@ -166,7 +166,7 @@ class ViperCompilerTest {
         r[4] shouldBe "mov R7, R0"
     }
 
-    @Test fun `call proc without call error()`() {
+    @Test fun `call proc without call error`() {
         shouldThrow<CompilerException>{
             compileCode("""
                 proc uartRead() -> (b: r0) {
@@ -177,7 +177,7 @@ class ViperCompilerTest {
                     uartRead() -> r7
                 }
             """.trimIndent())
-        }
+        }.message shouldBe "Procedure 'uartRead' is not inline and must be called with assembler command"
     }
 
     @Test fun `var = r0 = const div 2()`() {

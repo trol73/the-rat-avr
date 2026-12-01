@@ -758,12 +758,14 @@ abstract class Compiler(
         }
     }
 
-    internal fun compileArrowRightOp(binop: BinaryOperNode) {
+    internal fun compileArrowRightOp(binop: BinaryOperNode, allowNonInline: Boolean = false) {
         if (binop.left is FunctionCallNode) {
             val funcCall = binop.left
             val proc = findProc(funcCall)
             if (proc.inline) {
                 compileInlineCall(funcCall, proc)
+            } else if (!allowNonInline) {
+                errorNonInlineProcWithoutCallKeyword(proc, funcCall)
             }
             if (proc.results.isNotEmpty()) {
                 val loc = binop.getLocation()
@@ -829,7 +831,7 @@ abstract class Compiler(
         val argNode = IdentifierNode(funcCall.getLocation(), funcCall.name)
         asmCallCompiler(argNode)
 
-        compileBinaryOp(arrowNode)
+        compileArrowRightOp(arrowNode, allowNonInline = true)
     }
 
 
@@ -1056,7 +1058,11 @@ internal fun errorWrongArgument(node: Node): Nothing {
 }
 
 internal fun errorProcedureArgumentsCount(proc: ProcNode, callNode: FunctionCallNode): Nothing {
-    throw CompilerException("Procedure ${proc.name} has ${proc.args.size} arguments, but ${callNode.args.size} are passed.", callNode.getLocation())
+    throw CompilerException("Procedure ${proc.name} has ${proc.args.size} arguments, but ${callNode.args.size} are passed", callNode.getLocation())
+}
+
+internal fun errorNonInlineProcWithoutCallKeyword(proc: ProcNode, callNode: FunctionCallNode): Nothing {
+    throw CompilerException("Procedure '${proc.name}' is not inline and must be called with assembler command", callNode.getLocation())
 }
 
 internal fun errorInvalidBitNumber(bit: Int, node: Node): Nothing {

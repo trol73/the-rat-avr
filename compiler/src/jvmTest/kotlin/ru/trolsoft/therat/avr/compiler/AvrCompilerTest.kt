@@ -328,6 +328,22 @@ class AvrCompilerTest {
     }
 
     @Test
+    fun `next function pseudo-call with return value error`() {
+        shouldThrow<CompilerException> {
+            compileCode(
+                """
+                #define CPU "atmega8"
+                proc func_0() {
+                    func() -> r20
+                }
+                proc func() -> (res: r24) {
+                    nop
+                }
+            """.trimIndent())
+        }.message shouldBe "Procedure 'func' is not inline and must be called with assembler command"
+    }
+
+    @Test
     fun `next function pseudo-call with args`() {
         val r = compileCode(
             """
