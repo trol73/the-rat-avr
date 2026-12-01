@@ -1,88 +1,19 @@
 package ru.trolsoft.therat.viper
 
-import ru.trolsoft.compiler.compiler.Compiler
-import ru.trolsoft.compiler.compiler.CompilerException
-import ru.trolsoft.compiler.compiler.Procedure
-import ru.trolsoft.compiler.compiler.errorArgumentExpected
-import ru.trolsoft.compiler.compiler.errorConstantAlreadyDefined
-import ru.trolsoft.compiler.compiler.errorInvalidBitNumber
-import ru.trolsoft.compiler.compiler.errorInvalidDirective
-import ru.trolsoft.compiler.compiler.errorPairExpected
-import ru.trolsoft.compiler.compiler.errorProcedureArgumentsCount
-import ru.trolsoft.compiler.compiler.errorRegisterExpected
-import ru.trolsoft.compiler.compiler.errorTooManyArgumentsInAsmInstruction
-import ru.trolsoft.compiler.compiler.errorTooManyArgumentsInDirective
-import ru.trolsoft.compiler.compiler.errorUnexpectedArgument
-import ru.trolsoft.compiler.compiler.errorUnexpectedDirective
-import ru.trolsoft.compiler.compiler.errorUnexpectedExpression
-import ru.trolsoft.compiler.compiler.errorUnsupportedOperation
-import ru.trolsoft.compiler.compiler.errorVariableAlreadyExists
-import ru.trolsoft.compiler.compiler.errorWrongArgument
-import ru.trolsoft.compiler.compiler.errorWrongAssemblerInstruction
-import ru.trolsoft.compiler.compiler.errorWrongDataType
-import ru.trolsoft.compiler.compiler.errorWrongExpression
-import ru.trolsoft.compiler.compiler.internalError
+import ru.trolsoft.compiler.compiler.*
 import ru.trolsoft.compiler.general.DataType
 import ru.trolsoft.compiler.general.StructuredData
 import ru.trolsoft.compiler.general.Var
 import ru.trolsoft.compiler.lexer.FileLoader
 import ru.trolsoft.compiler.lexer.SourceLocation
 import ru.trolsoft.compiler.lexer.TokenStream
-import ru.trolsoft.compiler.parser.AssemblerInstrNode
-import ru.trolsoft.compiler.parser.AstNode
-import ru.trolsoft.compiler.parser.BinaryOperNode
-import ru.trolsoft.compiler.parser.CallArgumentNode
-import ru.trolsoft.compiler.parser.CharLiteralNode
-import ru.trolsoft.compiler.parser.CompoundStmt
-import ru.trolsoft.compiler.parser.ConstValueNode
-import ru.trolsoft.compiler.parser.DataArrayDeclarationNode
-import ru.trolsoft.compiler.parser.DataBlockNode
-import ru.trolsoft.compiler.parser.DirectiveNode
-import ru.trolsoft.compiler.parser.ExternProcNode
-import ru.trolsoft.compiler.parser.FunctionCallNode
-import ru.trolsoft.compiler.parser.IdentifierNode
-import ru.trolsoft.compiler.parser.IfNode
-import ru.trolsoft.compiler.parser.IndexedNode
-import ru.trolsoft.compiler.parser.LabelNode
-import ru.trolsoft.compiler.parser.LoopNode
-import ru.trolsoft.compiler.parser.MemArrayNode
-import ru.trolsoft.compiler.parser.Node
-import ru.trolsoft.compiler.parser.NumberNode
-import ru.trolsoft.compiler.parser.Operator
-import ru.trolsoft.compiler.parser.PortArrayNode
-import ru.trolsoft.compiler.parser.PrefixOperNode
-import ru.trolsoft.compiler.parser.ProcNode
-import ru.trolsoft.compiler.parser.RegisterBitNode
-import ru.trolsoft.compiler.parser.RegisterGroupNode
-import ru.trolsoft.compiler.parser.RegisterNode
-import ru.trolsoft.compiler.parser.SaveregsNode
-import ru.trolsoft.compiler.parser.StringLiteralNode
-import ru.trolsoft.compiler.parser.SuffixOperNode
-import ru.trolsoft.compiler.parser.UseNode
-import ru.trolsoft.compiler.parser.VarDeclarationNode
-import ru.trolsoft.compiler.parser.VariableNode
-import ru.trolsoft.compiler.parser.errorNumberExpected
+import ru.trolsoft.compiler.parser.*
 import ru.trolsoft.compiler.utils.ConsoleReporter
 import ru.trolsoft.therat.arch.ArgLabel
 import ru.trolsoft.therat.arch.ArgNumberWithRadix
 import ru.trolsoft.therat.arch.AsmArg
-import ru.trolsoft.therat.arch.viper.ArgReg
-import ru.trolsoft.therat.arch.viper.ArgRegPair
-import ru.trolsoft.therat.arch.viper.ArgType
-import ru.trolsoft.therat.arch.viper.ViperCmd
-import ru.trolsoft.therat.arch.viper.isViperPair
-import ru.trolsoft.therat.viper.compile.compileAssignOp
-import ru.trolsoft.therat.viper.compile.compileAssignOpViper
-import ru.trolsoft.therat.viper.compile.compileBuiltin
-import ru.trolsoft.therat.viper.compile.compileIf
-import ru.trolsoft.therat.viper.compile.compileLoop
-import ru.trolsoft.therat.viper.compile.compileMulAssignOp
-import ru.trolsoft.therat.viper.compile.compileOrAndXorAssignOp
-import ru.trolsoft.therat.viper.compile.compilePlusAssignOp
-import ru.trolsoft.therat.viper.compile.compileShiftAssignOp
-import ru.trolsoft.therat.viper.compile.compileSuffixOp
-import ru.trolsoft.therat.viper.compile.isBuiltin
-import kotlin.collections.set
+import ru.trolsoft.therat.arch.viper.*
+import ru.trolsoft.therat.viper.compile.*
 
 class ViperRatCompiler(
     encodingsPath: String,
@@ -549,6 +480,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
         val cmdNode = AssemblerInstrNode(location, cmd, listOf(pair))
         compileAssembler(cmdNode, comment)
     }
+
     internal fun compileAsmPairNum(
         cmd: String,
         pair: RegisterPairNode,
@@ -584,7 +516,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
 
     private fun processSaveregs(node: SaveregsNode) {
         val regs = mutableListOf<Node>()
-        for ((i, arg) in node.args.withIndex()) {
+        for (arg in node.args) {
             val reg = resolveArg(arg)
             when (reg) {
                 is RegisterNode -> {
@@ -605,7 +537,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             }
         }
         compileNode(node.body)
-        for ((i, arg) in regs.reversed().withIndex()) {
+        for (arg in regs.reversed()) {
             when (arg) {
                 is RegisterNode -> {
                     compileAsmReg("pop", arg, arg.getLocation())
@@ -691,7 +623,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
                     varBaseOffset = node.absolute
                     variableOffset = 0
                 }
-                val base = varBaseOffset ?: errorUndefinedAddress(node)
+                val base = varBaseOffset
                 val offset = node.absolute ?: (base + variableOffset)
                 val v = Var(node.name, node.dataType, null, offset, node.structName)
                 variableOffset += v.ramSize()
@@ -702,7 +634,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
                     varBaseOffset = node.absolute
                     variableOffset = 0
                 }
-                val base = varBaseOffset ?: errorUndefinedAddress(node)
+                val base = varBaseOffset
                 val size = calculateConst(node.size)
                 val offset = node.absolute ?: (base + variableOffset)
                 val v = Var(node.name, node.dataType, size, offset, node.structName)
@@ -755,8 +687,6 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
         }
     }
 
-    fun getStartOffset(): Int = outputStartOffset ?: 0
-
     internal fun RegisterPairNode.lowReg() =
         when (this.pair) {
             "RX" -> RegisterNode(getLocation(), "R2")
@@ -773,10 +703,5 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             else -> internalError()
         }
 
-}
-
-
-internal fun errorUndefinedAddress(node: Node): Nothing {
-    throw CompilerException("Undefined variable address", node.getLocation())
 }
 
