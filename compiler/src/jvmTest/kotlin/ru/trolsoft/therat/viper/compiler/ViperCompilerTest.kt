@@ -268,4 +268,21 @@ class ViperCompilerTest {
         r[1] shouldBe "movi R6, 2"
     }
 
+    @Test fun `RX = var ptr`() {
+        val r = compileCode("""
+            var a1: byte[10]
+            var a2: byte[20]
+            
+            proc main() {
+                RX = a1
+                RY = a2
+            }
+        """.trimIndent())
+        r shouldHaveSize 4
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 0"
+        r[2] shouldBe "movi R5, 0"
+        r[3] shouldBe "movi R4, 0xA"
+    }
+
 }

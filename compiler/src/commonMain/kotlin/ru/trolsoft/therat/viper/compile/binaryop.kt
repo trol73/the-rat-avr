@@ -272,8 +272,8 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
 
 fun ViperRatCompiler.compileAssignPairTo(dest: RegisterPairNode, right: Node, loc: SourceLocation) {
     val src = if (right is VariableNode) right.toMemArrayItem() else resolveArg(right)
-    when {
-        src is NumberNode -> {
+    when (src) {
+        is NumberNode -> {
             if (src.value > 0xffff) {
                 errorValueTooBig(src)
             }
@@ -282,7 +282,6 @@ fun ViperRatCompiler.compileAssignPairTo(dest: RegisterPairNode, right: Node, lo
 
             compileAssignRegisterTo(dest.highReg(), high, loc)
             compileAssignRegisterTo(dest.lowReg(), low, loc)
-//            compileAsmPairNum("lxi", dest, src, loc)
         }
 //        src is IdentifierNode -> compileAsmPairLabel("lxi", dest, src, loc)
 //        src is BinaryOperNode -> compileAssignRegistersToBinaryOp(dest, src, loc)
@@ -294,10 +293,15 @@ fun ViperRatCompiler.compileAssignPairTo(dest: RegisterPairNode, right: Node, lo
 //            // игнорируем, это может быть аргумент функции, выполняющий роль комментария
 //        }
 //        src is RegisterNode -> errorPairExpectedButRegisterFound(src)
-//        (dest.isHL() || dest.isDE()) && src is VariableNode && src.variable.arraySize != null -> {
-//            compileAsmPairNum("lxi", dest, NumberNode(src.getLocation(), src.address, 16), loc)
-//        }
-        src is RegisterPairNode -> {
+        is VariableNode if (src.variable.arraySize != null) -> {
+            val addr = src.variable.offset
+            val high = NumberNode(loc, addr shr 8 and 0xff, 16)
+            val low = NumberNode(loc, addr and 0xff, 16)
+
+            compileAssignRegisterTo(dest.highReg(), high, loc)
+            compileAssignRegisterTo(dest.lowReg(), low, loc)
+        }
+        is RegisterPairNode -> {
             if (src.pair.uppercase() != dest.pair.uppercase()) {
                 errorWrongExpression(loc)
             }
