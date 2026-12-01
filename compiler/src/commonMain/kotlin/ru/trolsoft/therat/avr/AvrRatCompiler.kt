@@ -657,7 +657,7 @@ open class AvrRatCompiler(
                 errorWrongInterruptNodeSize(nodeSize/2, getVectorSize()/2, node.getLocation())
             }
         }
-        addLine("\n")
+        addLine()
     }
 
     private fun getVectorSize() = getDevice().vectorSize
@@ -1088,7 +1088,7 @@ open class AvrRatCompiler(
             }
             val bodyStartCommands = totalCommands
             compileNode(proc.body)
-            addLine("\n")
+            addLine()
             currentProc = null
             checkProcedureRet(proc)
             generateEndProc(proc.name, location)

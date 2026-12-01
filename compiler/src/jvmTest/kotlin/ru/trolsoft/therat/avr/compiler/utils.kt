@@ -107,13 +107,14 @@ fun compileHex(code: String): String {
     val loader = TestFileLoaderStub(code)
     val warningListener: (String) -> Unit = {  }
     val console = ConsoleReporter({ }, { })
-    val compiler =  AvrRatCompiler("", "", console, loader, warningListener).apply {
+    val out = Buffer()
+    AvrRatCompiler("", "", console, loader, warningListener).apply {
         deviceLoader = TestMega8LoaderStub()
         addIntelHexGenerator(Endian.LITTLE)
+        compile("file.art")
+        saveHex(out)
     }
-    compiler.compile("file.art")
-    val out = Buffer()
-    compiler.saveHex(out)
+
     return out.readString()
 }
 

@@ -57,12 +57,3 @@ data class Procedure (
 
     fun getConst(name: String): Node? = constValues[name]
 }
-
-fun isSameRegister(a: Node, b: Node): Boolean =
-    if (a === b) {
-        true
-    } else if (a is RegisterNode && b is RegisterNode) {
-        a.reg == b.reg
-    } else {
-        false
-    }

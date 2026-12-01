@@ -46,8 +46,7 @@ class ViperRatCompiler(
                 is UseNode -> processUse(node)
                 is DirectiveNode -> processDirective(node)
                 is LabelNode -> addProcLabel(node.name, node.getLocation())
-                is DataBlockNode -> compileDataBlock(node, true)
-//                is ExternVarNode -> compileExternVar(node)
+                is DataBlockNode -> compileDataBlock(node)
                 is ExternProcNode -> compileExternProc(node)
                 is ConstValueNode -> processConst(node)
 
@@ -266,7 +265,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
                 }
             }
             compileNode(proc.body)
-            addLine("\n")
+            addLine()
             currentProc = null
         }
     }
@@ -293,7 +292,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             is SuffixOperNode -> compileSuffixOp(node)
             is IfNode -> compileIf(node)
 //            is DoWhileNode -> compileDoWhile(this, node)
-            is DataBlockNode -> compileDataBlock(node, true)
+            is DataBlockNode -> compileDataBlock(node)
             is FunctionCallNode -> compileInlineOrNextCall(node, ast?.nodes ?: emptyList())
             is UseNode -> processUse(node)
             is SaveregsNode -> processSaveregs(node)
@@ -548,7 +547,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
         }
     }
 
-    private fun compileDataBlock(node: DataBlockNode, align: Boolean): Int {
+    private fun compileDataBlock(node: DataBlockNode): Int {
         val dirOffset = directiveOffset
         if (dirOffset != null) {
             org(dirOffset)

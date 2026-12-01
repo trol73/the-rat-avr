@@ -22,12 +22,12 @@ private class TestFileLoaderStub(private val text: String) : FileLoader {
 fun compileCode(code: String): List<String> {
     val loader = TestFileLoaderStub(code)
     val console = ConsoleReporter({ }, { })
-    val compiler = I8085RatCompiler(true, "", console, loader)
-    compiler.addAsmGenerator()
-
-    compiler.compile("file.i8085")
     val out = Buffer()
-    compiler.saveAsm(out)
+    I8085RatCompiler(true, "", console, loader).apply {
+        addAsmGenerator()
+        compile("file.i8085")
+        saveAsm(out)
+    }
 
     val lines = out.readString().split("\n")
     val res = mutableListOf<String>()

@@ -263,7 +263,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
                 }
             }
             compileNode(proc.body)
-            addLine("\n")
+            addLine()
             currentProc = null
         }
     }
