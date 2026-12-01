@@ -191,6 +191,21 @@ open class AvrRatCompiler(
         loc: SourceLocation
     ) = compileAssignOpAvr(leftArg, rightArg, loc)
 
+    override fun compileBinaryOp(binop: BinaryOperNode) =
+        when (binop.operator) {
+            Operator.ASSIGN -> compileAssignOp(binop)
+            Operator.PLUS_ASSIGN -> compilePlusAssignOp(binop)
+            Operator.MINUS_ASSIGN -> compilePlusAssignOp(binop)
+            Operator.OR_ASSIGN -> compileOrAndAssignOp(binop)
+            Operator.XOR_ASSIGN -> compileXorAssignOp(binop)
+            Operator.AND_ASSIGN -> compileOrAndAssignOp(binop)
+            Operator.SHL_ASSIGN -> compileShiftAssignOp(binop)
+            Operator.SHR_ASSIGN -> compileShiftAssignOp(binop)
+            Operator.ARROW_LEFT -> compileArrowLeftOp(binop)
+            Operator.ARROW_RIGHT -> compileArrowRightOp(binop)
+            else -> errorWrongExpression(binop)
+        }
+
     private fun resolveRightArrowed(arg: BinaryOperNode): Node {
         val left = resolveArg(arg.left)
         val right = arg.right as? IdentifierNode ?: resolveArg(arg.right)
@@ -200,8 +215,8 @@ open class AvrRatCompiler(
             is IndexedNode -> right.name.name
             else -> null
         }
-        when {
-            left is IndexedNode && left.index is NumberNode -> {
+        when (left) {
+            is IndexedNode if left.index is NumberNode -> {
                 val index = left.index.value
                 val variable = resolveArg(left.name)
                 if (variable is VariableNode && variable.variable.dataType == DataType.STRUCTURED && right is IdentifierNode) {
@@ -217,7 +232,7 @@ open class AvrRatCompiler(
                 }
             }
 
-            left is VariableNode && fieldName != null -> {
+            is VariableNode if fieldName != null -> {
                 val name = left.variable.name
                 val variable = getVar(name)
                 if (variable != null && variable.dataType == DataType.STRUCTURED) {
@@ -232,11 +247,11 @@ open class AvrRatCompiler(
                 }
             }
 
-            left is ResolvedExternVar && left.struct != null && fieldName != null -> {
+            is ResolvedExternVar if left.struct != null && fieldName != null -> {
                 return resolveFieldOfExternalStruct(left, fieldName, right, left.struct)
             }
 
-            left is InternalStructVarNode && right is IdentifierNode -> {
+            is InternalStructVarNode if right is IdentifierNode -> {
                 val subFieldName = right.name
                 val struct = left.struct
                 val offset = struct.getOffset(subFieldName)
@@ -247,7 +262,7 @@ open class AvrRatCompiler(
                 return resolveStructVarField(field, loc, address, right)
             }
 
-            left is InternalStructVarNode && right is IndexedNode -> {
+            is InternalStructVarNode if right is IndexedNode -> {
                 val subFieldName = right.name.name
                 val struct = left.struct
                 val offset = struct.getOffset(subFieldName)
@@ -1217,7 +1232,10 @@ open class AvrRatCompiler(
                     val argNode = node.args[0]
                     // Handle rcall/call with result: rcall func() -> dest
                     if ((cmd == AvrCmd.RCALL || cmd == AvrCmd.CALL) && argNode is BinaryOperNode && argNode.operator == Operator.ARROW_RIGHT) {
-                        compileCallWithResult(cmd, argNode, location, comment)
+                        compileCallWithResult(argNode) { funcName ->
+                            val arg = prepareAsmArgIdentifier(cmd.arg1, funcName)
+                            addCommand(location, cmd, comment, arg)
+                        }
                     } else {
                         val arg = prepareAsmArg(argNode, cmd.arg1)
                         addCommand(location, cmd, comment, arg)
@@ -1233,35 +1251,6 @@ open class AvrRatCompiler(
 
             else -> errorTooManyArgumentsInAsmInstruction(node)
         }
-    }
-
-    private fun compileCallWithResult(cmd: AvrCmd, arrowNode: BinaryOperNode, location: SourceLocation, comment: String?) {
-        val funcCall = arrowNode.left
-        if (funcCall !is FunctionCallNode) {
-            errorUnsupportedOperation(arrowNode)
-        }
-        
-        val proc = findProc(funcCall)
-
-        for (callArg in funcCall.args) {
-            if (callArg !is CallArgumentNode) {
-                errorWrongArgument(callArg)
-            }
-            if (callArg.name == null && proc.args.size == 1) {
-                val procArg = proc.args[0]
-                compileAssignOp(procArg.expr, callArg.expr, callArg.getLocation())
-            } else {
-                val argName = callArg.name ?: errorWrongArgument(callArg)
-                val expr = proc.getArg(argName) ?: errorWrongArgument(callArg)
-                compileAssignOp(expr, callArg.expr, callArg.getLocation())
-            }
-        }
-        
-        val argNode = IdentifierNode(funcCall.getLocation(), funcCall.name)
-        val arg = prepareAsmArgIdentifier(cmd.arg1, argNode)
-        addCommand(location, cmd, comment, arg)
-        
-        compileBinaryOp(arrowNode)
     }
 
     private fun AvrRatCompiler.compilePushPopAssembler(

@@ -15,10 +15,12 @@ import ru.trolsoft.compiler.compiler.errorTooManyArgumentsInDirective
 import ru.trolsoft.compiler.compiler.errorUnexpectedArgument
 import ru.trolsoft.compiler.compiler.errorUnexpectedDirective
 import ru.trolsoft.compiler.compiler.errorUnexpectedExpression
+import ru.trolsoft.compiler.compiler.errorUnsupportedOperation
 import ru.trolsoft.compiler.compiler.errorVariableAlreadyExists
 import ru.trolsoft.compiler.compiler.errorWrongArgument
 import ru.trolsoft.compiler.compiler.errorWrongAssemblerInstruction
 import ru.trolsoft.compiler.compiler.errorWrongDataType
+import ru.trolsoft.compiler.compiler.errorWrongExpression
 import ru.trolsoft.compiler.compiler.internalError
 import ru.trolsoft.compiler.general.DataType
 import ru.trolsoft.compiler.general.StructuredData
@@ -69,11 +71,15 @@ import ru.trolsoft.therat.arch.viper.ArgRegPair
 import ru.trolsoft.therat.arch.viper.ArgType
 import ru.trolsoft.therat.arch.viper.ViperCmd
 import ru.trolsoft.therat.arch.viper.isViperPair
+import ru.trolsoft.therat.viper.compile.compileAssignOp
 import ru.trolsoft.therat.viper.compile.compileAssignOpViper
-import ru.trolsoft.therat.viper.compile.compileBinaryOp
 import ru.trolsoft.therat.viper.compile.compileBuiltin
 import ru.trolsoft.therat.viper.compile.compileIf
 import ru.trolsoft.therat.viper.compile.compileLoop
+import ru.trolsoft.therat.viper.compile.compileMulAssignOp
+import ru.trolsoft.therat.viper.compile.compileOrAndXorAssignOp
+import ru.trolsoft.therat.viper.compile.compilePlusAssignOp
+import ru.trolsoft.therat.viper.compile.compileShiftAssignOp
 import ru.trolsoft.therat.viper.compile.compileSuffixOp
 import ru.trolsoft.therat.viper.compile.isBuiltin
 import kotlin.collections.set
@@ -145,6 +151,22 @@ class ViperRatCompiler(
     override fun compileAssignOp(leftArg: Node, rightArg: Node, loc: SourceLocation) =
         compileAssignOpViper(leftArg, rightArg, loc)
 
+    override fun compileBinaryOp(binop: BinaryOperNode) =
+        when (binop.operator) {
+            Operator.ASSIGN -> compileAssignOp(binop)
+            Operator.PLUS_ASSIGN -> compilePlusAssignOp(binop)
+            Operator.MINUS_ASSIGN -> compilePlusAssignOp(binop)
+            Operator.OR_ASSIGN -> compileOrAndXorAssignOp(binop)
+            Operator.XOR_ASSIGN -> compileOrAndXorAssignOp(binop)
+            Operator.AND_ASSIGN -> compileOrAndXorAssignOp(binop)
+            Operator.SHL_ASSIGN -> compileShiftAssignOp(binop)
+            Operator.SHR_ASSIGN -> compileShiftAssignOp(binop)
+            Operator.MUL_ASSIGN -> compileMulAssignOp(binop)
+//        Operator.ARROW_LEFT -> compileArrowLeftOp(binop)
+            Operator.ARROW_RIGHT -> compileArrowRightOp(binop)
+
+            else -> errorWrongExpression(binop)
+        }
 
     private fun resolveIdentifierArg(arg: IdentifierNode): Node {
         val externalProc = externalAddresses[arg.name]
@@ -216,8 +238,7 @@ class ViperRatCompiler(
 
     private fun resolveBinaryOpArg(arg: BinaryOperNode): Node {
         if (arg.operator == Operator.ARROW_RIGHT) {
-            TODO()
-//            return resolveRightArrowed(arg)
+            return resolveRightArrowed(arg)
         } else {
             val left = resolveArg(arg.left)
             val right = resolveArg(arg.right)
@@ -227,6 +248,12 @@ class ViperRatCompiler(
             }
         }
         return arg
+    }
+
+    private fun resolveRightArrowed(arg: BinaryOperNode): Node {
+        val left = resolveArg(arg.left)
+        val right = arg.right as? IdentifierNode ?: resolveArg(arg.right)
+        return BinaryOperNode(arg.getLocation(), arg.operator, left, right)
     }
 
     private fun resolvePrefixOpArg(arg: PrefixOperNode): Node {
@@ -356,8 +383,16 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
         when {
             node.args == null -> addCommand(location, cmd, comment)
             node.args.size == 1 -> {
-                val arg = prepareAsmArg(node.args[0], cmd.arg1)
-                addCommand(location, cmd, comment, arg)
+                val argNode = node.args[0]
+                if (cmd == ViperCmd.CALL && argNode is BinaryOperNode && argNode.operator == Operator.ARROW_RIGHT) {
+                    compileCallWithResult(argNode) { funcName ->
+                        val arg = prepareAsmArgIdentifier(cmd.arg1, funcName)
+                        addCommand(location, cmd, comment, arg)
+                    }
+                } else {
+                    val arg = prepareAsmArg(argNode, cmd.arg1)
+                    addCommand(location, cmd, comment, arg)
+                }
             }
 
             node.args.size == 2 -> {
@@ -387,25 +422,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             }
 
             is IdentifierNode -> {
-                if (type == ArgType.LABEL_ABS || type == ArgType.CONST) {
-                    val resolver = { _: Int, labelOffset: Int -> labelOffset }
-                    if (procs.containsKey(arg.name) || labels.contains(arg.name)) {
-                        ArgLabel(arg.name, arg.name, arg.getLocation(), resolver)
-                    } else {
-                        buildArgLabel(arg.name, arg.getLocation(), false, resolver)
-                    }
-                } else if (type == ArgType.LABEL_REL) {
-                    val resolver = { currentOffset: Int, labelOffset: Int ->
-                        (labelOffset - currentOffset) - 2
-                    }
-                    if (procs.containsKey(arg.name) || getExternProc(arg.name) != null) {
-                        ArgLabel(arg.name, arg.name, arg.getLocation(), resolver)
-                    } else {
-                        buildArgLabel(arg.name, arg.getLocation(), false, resolver)
-                    }
-                } else {
-                    errorUnexpectedExpression(node)
-                }
+                prepareAsmArgIdentifier(type, arg)
             }
 
             is FunctionCallNode -> {
@@ -447,6 +464,26 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
 
             else -> errorUnexpectedExpression(node)
         }
+
+    private fun prepareAsmArgIdentifier(type: ArgType?, arg: IdentifierNode): ArgLabel = if (type == ArgType.LABEL_ABS || type == ArgType.CONST) {
+        val resolver = { _: Int, labelOffset: Int -> labelOffset }
+        if (procs.containsKey(arg.name) || labels.contains(arg.name)) {
+            ArgLabel(arg.name, arg.name, arg.getLocation(), resolver)
+        } else {
+            buildArgLabel(arg.name, arg.getLocation(), false, resolver)
+        }
+    } else if (type == ArgType.LABEL_REL) {
+        val resolver = { currentOffset: Int, labelOffset: Int ->
+            (labelOffset - currentOffset) - 2
+        }
+        if (procs.containsKey(arg.name) || getExternProc(arg.name) != null) {
+            ArgLabel(arg.name, arg.name, arg.getLocation(), resolver)
+        } else {
+            buildArgLabel(arg.name, arg.getLocation(), false, resolver)
+        }
+    } else {
+        errorUnexpectedExpression(arg)
+    }
 
     private fun optimizeAssignments(assignments: List<Pair<Node, Node>>): List<Pair<Node, Node>?> {
         if (assignments.size < 2) {

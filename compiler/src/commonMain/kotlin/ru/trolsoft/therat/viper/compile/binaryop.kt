@@ -23,25 +23,6 @@ import ru.trolsoft.compiler.parser.errorNumberExpected
 import ru.trolsoft.therat.viper.RegisterPairNode
 import ru.trolsoft.therat.viper.ViperRatCompiler
 
-
-internal fun ViperRatCompiler.compileBinaryOp(binop: BinaryOperNode) {
-    when (binop.operator) {
-        Operator.ASSIGN -> compileAssignOp(binop)
-        Operator.PLUS_ASSIGN -> compilePlusAssignOp(binop)
-        Operator.MINUS_ASSIGN -> compilePlusAssignOp(binop)
-        Operator.OR_ASSIGN -> compileOrAndXorAssignOp(binop)
-        Operator.XOR_ASSIGN -> compileOrAndXorAssignOp(binop)
-        Operator.AND_ASSIGN -> compileOrAndXorAssignOp(binop)
-        Operator.SHL_ASSIGN -> compileShiftAssignOp(binop)
-        Operator.SHR_ASSIGN -> compileShiftAssignOp(binop)
-        Operator.MUL_ASSIGN -> compileMulAssignOp(binop)
-//        Operator.ARROW_LEFT -> compileArrowLeftOp(binop)
-        Operator.ARROW_RIGHT -> compileArrowRightOp(binop)
-
-        else -> errorWrongExpression(binop)
-    }
-}
-
 internal fun ViperRatCompiler.compileAssignOp(assign: BinaryOperNode) {
     compileAssignOp(assign.left, assign.right, assign.getLocation())
 }
@@ -534,8 +515,8 @@ fun ViperRatCompiler.compileShiftAssignOp(binop: BinaryOperNode) {
     if (left.isR0() && left is RegisterNode) {
         for (i in 1..right.value) {
             when (binop.operator) {
-                Operator.SHL_ASSIGN -> compileAsmReg("rol", left, binop.getLocation())
-                Operator.SHR_ASSIGN -> compileAsmReg("ror", left, binop.getLocation())
+                Operator.SHL_ASSIGN -> compileAsmReg("lsl", left, binop.getLocation())
+                Operator.SHR_ASSIGN -> compileAsmReg("lsr", left, binop.getLocation())
                 else -> internalError()
             }
         }

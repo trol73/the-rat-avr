@@ -84,6 +84,22 @@ class I8085RatCompiler(
     override fun compileAssignOp(leftArg: Node, rightArg: Node, loc: SourceLocation) =
         compileAssignOp808x(leftArg, rightArg, loc)
 
+    override fun compileBinaryOp(binop: BinaryOperNode) =
+        when (binop.operator) {
+            Operator.ASSIGN -> compileAssignOp(binop)
+            Operator.PLUS_ASSIGN -> compilePlusAssignOp(binop)
+            Operator.MINUS_ASSIGN -> compilePlusAssignOp(binop)
+            Operator.OR_ASSIGN -> compileOrAndXorAssignOp(binop)
+            Operator.XOR_ASSIGN -> compileOrAndXorAssignOp(binop)
+            Operator.AND_ASSIGN -> compileOrAndXorAssignOp(binop)
+            Operator.SHL_ASSIGN -> compileShiftAssignOp(binop)
+            Operator.SHR_ASSIGN -> compileShiftAssignOp(binop)
+            Operator.MUL_ASSIGN -> compileMulAssignOp(binop)
+//        Operator.ARROW_LEFT -> compileArrowLeftOp(binop)
+
+            else -> errorWrongExpression(binop)
+        }
+
 
     private fun resolveIdentifierArg(arg: IdentifierNode): Node {
         val externalProc = externalAddresses[arg.name]

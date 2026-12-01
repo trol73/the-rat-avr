@@ -10,24 +10,6 @@ import ru.trolsoft.therat.i8085.errorPairExpectedButRegisterFound
 import ru.trolsoft.therat.i8085.errorRegisterExpectedButPairFound
 import kotlin.math.absoluteValue
 
-
-internal fun I8085RatCompiler.compileBinaryOp(binop: BinaryOperNode) {
-    when (binop.operator) {
-        Operator.ASSIGN -> compileAssignOp(binop)
-        Operator.PLUS_ASSIGN -> compilePlusAssignOp(binop)
-        Operator.MINUS_ASSIGN -> compilePlusAssignOp(binop)
-        Operator.OR_ASSIGN -> compileOrAndXorAssignOp(binop)
-        Operator.XOR_ASSIGN -> compileOrAndXorAssignOp(binop)
-        Operator.AND_ASSIGN -> compileOrAndXorAssignOp(binop)
-        Operator.SHL_ASSIGN -> compileShiftAssignOp(binop)
-        Operator.SHR_ASSIGN -> compileShiftAssignOp(binop)
-        Operator.MUL_ASSIGN -> compileMulAssignOp(binop)
-//        Operator.ARROW_LEFT -> compileArrowLeftOp(binop)
-
-        else -> errorWrongExpression(binop)
-    }
-}
-
 internal fun I8085RatCompiler.compileAssignOp(assign: BinaryOperNode) {
     compileAssignOp(assign.left, assign.right, assign.getLocation())
 }

@@ -71,6 +71,7 @@ abstract class Compiler(
     internal abstract fun compileAssembler(node: AssemblerInstrNode, comment: String? = null)
     internal abstract fun resolveArg(arg: Node): Node
     internal abstract fun compileAssignOp(leftArg: Node, rightArg: Node, loc: SourceLocation)
+    internal abstract fun compileBinaryOp(binop: BinaryOperNode)
 
     protected fun getVar(name: String): Var? = vars[name]
     protected fun getExternVar(name: String): Var? = externalVars[name]
@@ -802,6 +803,35 @@ abstract class Compiler(
             errorUnsupportedOperation(binop)
         }
     }
+
+    protected fun compileCallWithResult(arrowNode: BinaryOperNode, asmCallCompiler: (funcName: IdentifierNode) -> Unit) {
+        val funcCall = arrowNode.left
+        if (funcCall !is FunctionCallNode) {
+            errorUnsupportedOperation(arrowNode)
+        }
+
+        val proc = findProc(funcCall)
+
+        for (callArg in funcCall.args) {
+            if (callArg !is CallArgumentNode) {
+                errorWrongArgument(callArg)
+            }
+            if (callArg.name == null && proc.args.size == 1) {
+                val procArg = proc.args[0]
+                compileAssignOp(procArg.expr, callArg.expr, callArg.getLocation())
+            } else {
+                val argName = callArg.name ?: errorWrongArgument(callArg)
+                val expr = proc.getArg(argName) ?: errorWrongArgument(callArg)
+                compileAssignOp(expr, callArg.expr, callArg.getLocation())
+            }
+        }
+
+        val argNode = IdentifierNode(funcCall.getLocation(), funcCall.name)
+        asmCallCompiler(argNode)
+
+        compileBinaryOp(arrowNode)
+    }
+
 
     private fun collectNamedDestinations(dest: Node): List<CallArgumentNode> {
         return when (dest) {

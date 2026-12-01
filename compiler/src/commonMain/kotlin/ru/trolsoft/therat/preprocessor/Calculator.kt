@@ -36,6 +36,7 @@ private class PpcCompiler(
     override fun compileAssembler(node: AssemblerInstrNode, comment: String?) {}
     override fun resolveArg(arg: Node): Node = arg
     override fun compileAssignOp(leftArg: Node, rightArg: Node, loc: SourceLocation) {}
+    override fun compileBinaryOp(binop: BinaryOperNode) {}
 
     override fun parse(stream: TokenStream): AstNode = PpcParser(stream).parse()
 

@@ -93,7 +93,7 @@ class ExpressionCompilerTest {
     @Test fun `r0 shl= 1`() {
         val r = compileProc("r0 <<= 1")
         r shouldHaveSize 1
-        r[0] shouldBe "rol R0"
+        r[0] shouldBe "lsl R0"
     }
 
 //    @Test fun `RX += RY`() {

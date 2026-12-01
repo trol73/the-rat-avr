@@ -32,6 +32,7 @@ class CompileExpressionTest {
             override fun compileAssembler(node: AssemblerInstrNode, comment: String?) {}
             override fun resolveArg(arg: Node): Node = arg
             override fun compileAssignOp(leftArg: Node, rightArg: Node, loc: SourceLocation) {}
+            override fun compileBinaryOp(binop: BinaryOperNode) {}
         }
         return compiler.calculateConst(parser.parse())
     }

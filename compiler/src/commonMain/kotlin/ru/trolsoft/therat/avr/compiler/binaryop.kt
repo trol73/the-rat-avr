@@ -8,22 +8,6 @@ import ru.trolsoft.therat.arch.avr.ArgRegPair
 import ru.trolsoft.therat.arch.avr.AvrCmd
 import ru.trolsoft.therat.avr.*
 
-internal fun AvrRatCompiler.compileBinaryOp(binop: BinaryOperNode) {
-    when (binop.operator) {
-        Operator.ASSIGN -> compileAssignOp(binop)
-        Operator.PLUS_ASSIGN -> compilePlusAssignOp(binop)
-        Operator.MINUS_ASSIGN -> compilePlusAssignOp(binop)
-        Operator.OR_ASSIGN -> compileOrAndAssignOp(binop)
-        Operator.XOR_ASSIGN -> compileXorAssignOp(binop)
-        Operator.AND_ASSIGN -> compileOrAndAssignOp(binop)
-        Operator.SHL_ASSIGN -> compileShiftAssignOp(binop)
-        Operator.SHR_ASSIGN -> compileShiftAssignOp(binop)
-        Operator.ARROW_LEFT -> compileArrowLeftOp(binop)
-        Operator.ARROW_RIGHT -> compileArrowRightOp(binop)
-        else -> errorWrongExpression(binop)
-    }
-}
-
 
 internal fun AvrRatCompiler.compileAssignOp(assign: BinaryOperNode) {
     compileAssignOp(assign.left, assign.right, assign.getLocation())

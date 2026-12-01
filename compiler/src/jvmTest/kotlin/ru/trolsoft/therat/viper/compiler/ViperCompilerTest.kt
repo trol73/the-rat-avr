@@ -4,6 +4,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import ru.trolsoft.compiler.compiler.CompilerException
+import ru.trolsoft.therat.avr.compiler.andPrint
 import kotlin.test.Test
 
 class ViperCompilerTest {
@@ -139,12 +140,44 @@ class ViperCompilerTest {
             }
             
             proc main() {
-                uartRead() -> R7
+                uartRead() -> r7
             }
         """.trimIndent())
         r shouldHaveSize 2
         r[0] shouldBe "syscall 0"
         r[1] shouldBe "mov R7, R0"
+    }
+
+    @Test fun `call proc with assign retval()`() {
+        val r = compileCode("""
+            proc uartRead() -> (b: r0) {
+                ret
+            }
+            
+            proc main() {
+                call uartRead() -> r7
+            }
+        """.trimIndent())
+        r shouldHaveSize 5
+        r[0] shouldBe "uartRead:"
+        r[1] shouldBe "ret"
+        r[2] shouldBe "main:"
+        r[3] shouldBe "call uartRead"
+        r[4] shouldBe "mov R7, R0"
+    }
+
+    @Test fun `call proc without call error()`() {
+        shouldThrow<CompilerException>{
+            compileCode("""
+                proc uartRead() -> (b: r0) {
+                    ret
+                }
+                
+                proc main() {
+                    uartRead() -> r7
+                }
+            """.trimIndent())
+        }
     }
 
     @Test fun `var = r0 = const div 2()`() {
