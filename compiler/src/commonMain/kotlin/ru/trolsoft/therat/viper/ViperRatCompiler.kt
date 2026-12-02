@@ -148,48 +148,18 @@ class ViperRatCompiler(
         return arg
     }
 
-    private fun resolveIndexedArg(arg: IndexedNode): Node {
-        val resolvedName = resolveArg(arg.name)
-        if (resolvedName is RegisterGroupNode && arg.index is NumberNode) {
-            if (arg.index.value < 0) {
-                errorInvalidBitNumber(arg.index)
-            }
-            val bit = arg.index.value
-            val regNum = resolvedName.size() - 1 - bit / 8
-            return RegisterBitNode(resolvedName.getReg(regNum), bit % 8)
-        }
+    override fun resolveIndexedArgElse(resolvedName: Node, arg: IndexedNode): Node =
         when (arg.name.name) {
-            "mem" -> return MemArrayNode(arg.getLocation(), resolveArg(arg.index))
-            "port" -> return PortArrayNode(arg.getLocation(), resolveArg(arg.index))
+            "port" -> PortArrayNode(arg.getLocation(), resolveArg(arg.index))
             else -> {
-                val name = resolveArg(arg.name)
+                val name = resolvedName
                 val index = resolveArg(arg.index)
                 when (name) {
-                    is VariableNode -> {
-                        val v = name.variable
-                        return if (index is NumberNode && v.arraySize != null && v.structName == null) {
-                            val address = getVariableAddress(v) + index.value * v.dataType.ramSize
-                            VariableNode(
-                                arg.getLocation(),
-                                Var(
-                                    "${v.name}[${index.value}]",
-                                    v.dataType,
-                                    null,
-                                    address,
-                                    null
-                                ),
-                                address
-                            )
-                        } else {
-                            arg
-                        }
-                    }
-
-                    else -> return arg
+                    is VariableNode -> resolveVariableArrayArg(name, index, arg)
+                    else -> arg
                 }
             }
         }
-    }
 
     private fun resolveBinaryOpArg(arg: BinaryOperNode): Node {
         if (arg.operator == Operator.ARROW_RIGHT) {

@@ -425,21 +425,11 @@ open class AvrRatCompiler(
     private fun buildVariable(name: String, dataType: DataType, loc: SourceLocation, address: Int) =
         VariableNode(loc, Var(name, dataType, null, 0, null), address)
 
-    private fun resolveIndexedArg(arg: IndexedNode): Node {
-        val resolvedName = resolveArg(arg.name)
-        if (resolvedName is RegisterGroupNode && arg.index is NumberNode) {
-            if (arg.index.value < 0) {
-                errorInvalidBitNumber(arg.index)
-            }
-            val bit = arg.index.value
-            val regNum = resolvedName.size() - 1 - bit / 8
-            return RegisterBitNode(resolvedName.getReg(regNum), bit % 8)
-        }
+    override fun resolveIndexedArgElse(resolvedName: Node, arg: IndexedNode): Node {
         when (arg.name.name) {
-            "mem" -> return MemArrayNode(arg.getLocation(), resolveArg(arg.index))
             "prg" -> return PrgArrayNode(arg.getLocation(), resolveArg(arg.index))
             else -> {
-                val name = resolveArg(arg.name)
+                val name = resolvedName
                 val index = resolveArg(arg.index)
                 when (name) {
                     is RegisterNode -> when (index) {
@@ -450,25 +440,7 @@ open class AvrRatCompiler(
                         }
                     }
 
-                    is VariableNode -> {
-                        val v = name.variable
-                        return if (index is NumberNode && v.arraySize != null && v.structName == null) {
-                            val address = getVariableAddress(v) + index.value * v.dataType.ramSize
-                            VariableNode(
-                                arg.getLocation(),
-                                Var(
-                                    "${v.name}[${index.value}]",
-                                    v.dataType,
-                                    null,
-                                    address,
-                                    null
-                                ),
-                                address
-                            )
-                        } else {
-                            arg
-                        }
-                    }
+                    is VariableNode -> return resolveVariableArrayArg(name, index, arg)
 
                     is ResolvedExternVar -> {
                         if (index !is NumberNode) {

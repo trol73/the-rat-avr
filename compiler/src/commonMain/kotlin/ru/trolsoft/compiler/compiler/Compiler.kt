@@ -950,5 +950,37 @@ abstract class Compiler(
             (arg is RegisterPairNode && arg.pair.equals(regName, true))
     }
 
+    open fun resolveIndexedArg(arg: IndexedNode): Node {
+        val resolvedName = resolveArg(arg.name)
+        if (resolvedName is RegisterGroupNode && arg.index is NumberNode) {
+            if (arg.index.value < 0) {
+                errorInvalidBitNumber(arg.index)
+            }
+            val bit = arg.index.value
+            val regNum = resolvedName.size() - 1 - bit / 8
+            return RegisterBitNode(resolvedName.getReg(regNum), bit % 8)
+        }
+        return when (arg.name.name) {
+            "mem" -> MemArrayNode(arg.getLocation(), resolveArg(arg.index))
+            else -> resolveIndexedArgElse(resolvedName, arg)
+        }
+    }
+
+    protected open fun resolveIndexedArgElse(resolvedName: Node, arg: IndexedNode): Node = arg
+
+    protected fun resolveVariableArrayArg(name: VariableNode, index: Node, arg: IndexedNode): Node {
+        val v = name.variable
+        return if (index is NumberNode && v.arraySize != null && v.structName == null) {
+            val address = getVariableAddress(v) + index.value * v.dataType.ramSize
+            VariableNode(
+                arg.getLocation(),
+                Var("${v.name}[${index.value}]", v.dataType, null, address, null),
+                address
+            )
+        } else {
+            arg
+        }
+    }
+
 }
 

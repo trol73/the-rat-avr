@@ -151,18 +151,8 @@ class I8085RatCompiler(
         return arg
     }
 
-    private fun resolveIndexedArg(arg: IndexedNode): Node {
-        val resolvedName = resolveArg(arg.name)
-        if (resolvedName is RegisterGroupNode && arg.index is NumberNode) {
-            if (arg.index.value < 0) {
-                errorInvalidBitNumber(arg.index)
-            }
-            val bit = arg.index.value
-            val regNum = resolvedName.size() - 1 - bit / 8
-            return RegisterBitNode(resolvedName.getReg(regNum), bit % 8)
-        }
+    override fun resolveIndexedArgElse(resolvedName: Node, arg: IndexedNode): Node {
         return when (arg.name.name) {
-            "mem" -> MemArrayNode(arg.getLocation(), resolveArg(arg.index))
             "port" -> PortArrayNode(arg.getLocation(), resolveArg(arg.index))
             else -> arg
         }
