@@ -214,4 +214,59 @@ class IfTest {
         r[4] shouldBe "$lblIfEnd:"
     }
 
+    @Test fun `if (r0 == r1) nop`() {
+        val r = compileProc("""
+            if (r0 == r1) {
+                nop
+            }
+        """.trimIndent()).andPrint()
+        r shouldHaveSize 4
+        val lblEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "cmp R1, R0"
+        r[1] shouldBe "jnz $lblEnd"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "$lblEnd:"
+    }
+
+    @Test fun `if (r3 == r1) nop`() {
+        val r = compileProc("""
+            if (r3 == r0) {
+                nop
+            }
+        """.trimIndent()).andPrint()
+        r shouldHaveSize 4
+        val lblEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "cmp R3, R0"
+        r[1] shouldBe "jnz $lblEnd"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "$lblEnd:"
+    }
+
+    @Test fun `if (r0 != r1) nop`() {
+        val r = compileProc("""
+            if (r0 != r1) {
+                nop
+            }
+        """.trimIndent()).andPrint()
+        r shouldHaveSize 4
+        val lblEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "cmp R1, R0"
+        r[1] shouldBe "jz $lblEnd"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "$lblEnd:"
+    }
+
+    @Test fun `if (r3 != r0) nop`() {
+        val r = compileProc("""
+            if (r3 != r0) {
+                nop
+            }
+        """.trimIndent()).andPrint()
+        r shouldHaveSize 4
+        val lblEnd = r[3].removeSuffix(":")
+        r[0] shouldBe "cmp R3, R0"
+        r[1] shouldBe "jz $lblEnd"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "$lblEnd:"
+    }
 }

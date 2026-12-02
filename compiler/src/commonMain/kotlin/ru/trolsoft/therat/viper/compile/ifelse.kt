@@ -187,6 +187,9 @@ private fun ViperRatCompiler.compileSimpleIfGoto(node: IfNode) {
                         left is RegisterNode && right is NumberNode -> {
                             compileIfRegValue(condition.operator, left, right, label, signed, node.getLocation())
                         }
+                        left is RegisterNode && right is RegisterNode -> {
+                            compileIfRegReg(condition.operator, left, right, label, signed, node.getLocation())
+                        }
                         else -> errorUnexpectedExpression(condition)
                     }
                 }
@@ -264,6 +267,55 @@ private fun ViperRatCompiler.compileIfRegValue(operator: Operator, left: Registe
         }
     } else {
         errorUnexpectedExpression(left)
+    }
+}
+
+private fun ViperRatCompiler.compileIfRegReg(operator: Operator, left: RegisterNode, right: RegisterNode, label: String,
+                                               signed: Boolean, location: SourceLocation) {
+
+    if (!left.isLowerReg() && !right.isLowerReg()) {
+        errorUnexpectedExpression(left)
+    }
+    if (!left.isR0() && !right.isR0()) {
+        errorUnexpectedExpression(left)
+    }
+    when (operator) {
+        Operator.EQ -> {
+            if (right.isR0()) {
+                compileAsmRegReg("cmp", left, right, location)
+            } else {
+                compileAsmRegReg("cmp", right, left, location)
+            }
+            compileAsmLabel("jz", label, location)
+        }
+        Operator.NOT_EQ -> {
+            if (right.isR0()) {
+                compileAsmRegReg("cmp", left, right, location)
+            } else {
+                compileAsmRegReg("cmp", right, left, location)
+            }
+            compileAsmLabel("jnz", label, location)
+        }
+        Operator.GREAT_EQ -> {
+            // unsigned: r0 >= right  ->  cmpi r0, right; jnc label
+            if (right.isR0()) {
+                compileAsmRegReg("cmp", left, right, location)
+            } else {
+                errorUnexpectedExpression(left)
+            }
+            compileAsmLabel("jnc", label, location)
+        }
+        Operator.LESS -> {
+            // unsigned: r0 < right  ->  cmpi r0, right; jc label
+            if (right.isR0()) {
+                compileAsmRegReg("cmp", left, right, location)
+            } else {
+                errorUnexpectedExpression(left)
+            }
+            compileAsmLabel("jc", label, location)
+        }
+
+        else -> errorUnexpectedExpression(left)
     }
 
 }

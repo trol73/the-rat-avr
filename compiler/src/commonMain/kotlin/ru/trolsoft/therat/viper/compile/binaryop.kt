@@ -609,5 +609,5 @@ internal fun errorWrongPortOffset(node: NumberNode): Nothing {
 
 private val lowerRegsSet = setOf("R0", "R1", "R2", "R3")
 internal fun Node.isR0() = this is RegisterNode && this.reg.uppercase() == "R0"
-internal fun Node.isLowerReg() = this is RegisterNode && this.reg in lowerRegsSet
+internal fun Node.isLowerReg() = this is RegisterNode && this.reg.uppercase() in lowerRegsSet
 
