@@ -294,9 +294,35 @@ class ViperCompilerTest {
             proc main() {
                 r0 = sizeof(a)
             }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
 
         r shouldHaveSize 1
         r.first() shouldBe "movi R0, 10"
+    }
+
+    @Test fun `write to array const index`() {
+        val r = compileCode("""
+            var a: byte[10]
+            
+            proc main() {
+                a[1] = r0
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 1
+        r.first() shouldBe "storei R0, 0x1"
+    }
+
+    @Test fun `read from array const index`() {
+        val r = compileCode("""
+            var a: byte[10]
+            
+            proc main() {
+                r0 = a[3]
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 1
+        r.first() shouldBe "loadi R0, 0x3"
     }
 }

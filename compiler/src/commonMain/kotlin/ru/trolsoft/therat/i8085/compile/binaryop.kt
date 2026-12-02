@@ -361,7 +361,7 @@ internal fun I8085RatCompiler.compileAssignNodeToRegister(left: Node, reg: Regis
         if (dest.index !is NumberNode) {
             errorNumberExpected(dest.index)
         }
-        if (dest.index.value < 0 || dest.index.value > 0xff) {
+        if (dest.index.value !in 0..0xff) {
             errorWrongPortOffset(dest.index)
         }
         compileAsmNum("out", dest.index, loc)

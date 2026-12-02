@@ -219,7 +219,7 @@ class IfTest {
             if (r0 == r1) {
                 nop
             }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
         r shouldHaveSize 4
         val lblEnd = r[3].removeSuffix(":")
         r[0] shouldBe "cmp R1, R0"
@@ -233,7 +233,7 @@ class IfTest {
             if (r3 == r0) {
                 nop
             }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
         r shouldHaveSize 4
         val lblEnd = r[3].removeSuffix(":")
         r[0] shouldBe "cmp R3, R0"
@@ -247,7 +247,7 @@ class IfTest {
             if (r0 != r1) {
                 nop
             }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
         r shouldHaveSize 4
         val lblEnd = r[3].removeSuffix(":")
         r[0] shouldBe "cmp R1, R0"
@@ -261,7 +261,7 @@ class IfTest {
             if (r3 != r0) {
                 nop
             }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
         r shouldHaveSize 4
         val lblEnd = r[3].removeSuffix(":")
         r[0] shouldBe "cmp R3, R0"

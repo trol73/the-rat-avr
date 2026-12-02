@@ -109,7 +109,7 @@ class ExpressionCompilerTest {
     }
 
     @Test fun `++RX`() {
-        val r = compileProc("++RX").andPrint()
+        val r = compileProc("++RX")
         r shouldHaveSize 1
         r[0] shouldBe "inc RX"
     }
@@ -126,7 +126,7 @@ class ExpressionCompilerTest {
     }
 
     @Test fun `--RY`() {
-        val r = compileProc("--RY").andPrint()
+        val r = compileProc("--RY")
         r shouldHaveSize 1
         r[0] shouldBe "dec RY"
     }
