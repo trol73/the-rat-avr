@@ -486,29 +486,6 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
         compileAssembler(cmdNode, comment)
     }
 
-    internal fun compileAsmPairNum(
-        cmd: String,
-        pair: RegisterPairNode,
-        num: NumberNode,
-        location: SourceLocation,
-        comment: String? = null
-    ) {
-        val cmdNode = AssemblerInstrNode(location, cmd, listOf(pair, num))
-        compileAssembler(cmdNode, comment)
-    }
-
-
-    internal fun compileAsmPairLabel(
-        cmd: String,
-        pair: RegisterPairNode,
-        dest: IdentifierNode,
-        location: SourceLocation,
-        comment: String? = null
-    ) {
-        val cmdNode = AssemblerInstrNode(location, cmd, listOf(pair, dest))
-        compileAssembler(cmdNode, comment)
-    }
-
     internal fun compileAsmLabel(
         cmd: String,
         lbl: String,
@@ -522,8 +499,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
     private fun processSaveregs(node: SaveregsNode) {
         val regs = mutableListOf<Node>()
         for (arg in node.args) {
-            val reg = resolveArg(arg)
-            when (reg) {
+            when (val reg = resolveArg(arg)) {
                 is RegisterNode -> {
                     compileAsmReg("push", reg, arg.getLocation())
                     regs.add(reg)
@@ -578,7 +554,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
                     if (node.type != DataType.BYTE) {
                         errorNumberExpected(item)
                     }
-                    for (i in 0 until item.str.length) {
+                    for (i in item.str.indices) {
                         addByte(resolveChar(item, i), item.getLocation())
                         bytes++
                     }

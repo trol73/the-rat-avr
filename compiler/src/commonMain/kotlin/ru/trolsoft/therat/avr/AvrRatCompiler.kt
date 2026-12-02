@@ -1593,7 +1593,7 @@ open class AvrRatCompiler(
                     if (node.type != DataType.BYTE) {
                         errorNumberExpected(item)
                     }
-                    for (i in 0 until item.str.length) {
+                    for (i in item.str.indices) {
                         addByte(resolveChar(item, i), item.getLocation())
                         bytes++
                     }
