@@ -22,6 +22,7 @@ import ru.trolsoft.compiler.parser.VariableNode
 import ru.trolsoft.compiler.parser.errorNumberExpected
 import ru.trolsoft.therat.viper.RegisterPairNode
 import ru.trolsoft.therat.viper.ViperRatCompiler
+import ru.trolsoft.therat.viper.errorUnsupportedMemoryLoadIndex
 
 internal fun ViperRatCompiler.compileAssignOp(assign: BinaryOperNode) {
     compileAssignOp(assign.left, assign.right, assign.getLocation())
@@ -277,12 +278,14 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
 private fun ViperRatCompiler.compileAssignRegToMem(dest: RegisterNode, index: Node, loc: SourceLocation) {
     when (index) {
         is RegisterPairNode -> {
+            if (index.pair != "RZ") errorUnsupportedMemoryLoadIndex(index)
             // mem[RZ] → load Rn (без inc/dec)
             compileAsmReg("load", dest, loc)
         }
         is PrefixOperNode -> {
             // mem[++RZ] → inc RZ; load Rn
             val pair = resolveArg(index.expression) as RegisterPairNode
+            if (pair.pair != "RZ") errorUnsupportedMemoryLoadIndex(pair)
             val cmd = if (index.operator == Operator.INC) "inc" else "dec"
             compileAsmPair(cmd, pair, loc)
             compileAsmReg("load", dest, loc)
@@ -290,6 +293,7 @@ private fun ViperRatCompiler.compileAssignRegToMem(dest: RegisterNode, index: No
         is SuffixOperNode -> {
             // mem[RZ++] → load Rn; inc RZ
             val pair = resolveArg(index.expression) as RegisterPairNode
+            if (pair.pair != "RZ") errorUnsupportedMemoryLoadIndex(pair)
             compileAsmReg("load", dest, loc)
             val cmd = if (index.operator == Operator.INC) "inc" else "dec"
             compileAsmPair(cmd, pair, loc)

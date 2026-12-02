@@ -703,3 +703,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
 
 }
 
+internal fun errorUnsupportedMemoryLoadIndex(pair: RegisterPairNode): Nothing {
+    throw CompilerException("Operation not supported, use RZ index for memory loading", pair.getLocation())
+}
+
