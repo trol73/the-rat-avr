@@ -15,13 +15,18 @@ internal fun ViperRatCompiler.compileLoop(loop: LoopNode) {
         compileAsmLabel("jmp", cycle.startLabel, loop.getLocation())
         return
     }
-    val condition = resolveArg(loop.cond)
-    when {
-        condition is RegisterNode -> compileLoopReg(loop, condition)
-        condition is BinaryOperNode && condition.operator == Operator.ASSIGN && condition.left is RegisterNode -> {
-            compileBinaryOp(condition)
-            compileLoopReg(loop, condition.left)
+    when (val condition = resolveArg(loop.cond)) {
+        is RegisterNode -> compileLoopReg(loop, condition)
+        is BinaryOperNode if condition.operator == Operator.ASSIGN -> {
+            val counter = resolveArg(condition.left)
+            if (counter is RegisterNode) {
+                compileBinaryOp(condition)
+                compileLoopReg(loop, counter)
+            } else {
+                errorUnsupportedOperation(counter)
+            }
         }
+
         else -> errorUnsupportedOperation(loop.cond)
     }
 }
