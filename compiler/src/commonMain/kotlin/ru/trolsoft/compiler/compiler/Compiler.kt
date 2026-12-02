@@ -75,6 +75,7 @@ abstract class Compiler(
     internal fun getCycleStartLabel(): String? = cycles.peek()?.startLabel
     internal fun getCycleEndLabel(): String? = cycles.peek()?.endLabel
     fun getRamSize(): Int = variableOffset
+    internal open fun getVariableAddress(v: Var): Int = v.offset
 
     fun compile(filePath: String) {
         val stream = ppc.process(filePath)

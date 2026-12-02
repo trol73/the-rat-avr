@@ -148,8 +148,6 @@ class ViperRatCompiler(
         return arg
     }
 
-    private fun getVariableAddress(v: Var): Int = v.offset
-
     private fun resolveIndexedArg(arg: IndexedNode): Node {
         val resolvedName = resolveArg(arg.name)
         if (resolvedName is RegisterGroupNode && arg.index is NumberNode) {

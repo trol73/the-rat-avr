@@ -1523,7 +1523,7 @@ open class AvrRatCompiler(
     }
 
 
-    private fun getVariableAddress(v: Var): Int = v.offset + getDevice().ramStart
+    override fun getVariableAddress(v: Var): Int = v.offset + getDevice().ramStart
 
     internal fun findLabel(name: String): String? {
         val proc = currentProc
