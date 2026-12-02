@@ -247,7 +247,25 @@ class ExpressionCompilerTest {
         }.message shouldBe "Memory store requires RY register pair as index"
     }
 
+    @Test fun `RX = RZ`() {
+        val r = compileProc("RX = RZ").andPrint()
+        r shouldHaveSize 2
+        r[0] shouldBe "mov R3, R7"
+        r[1] shouldBe "mov R2, R6"
+    }
 
+    @Test fun `RZ = RY`() {
+        val r = compileProc("RZ = RY").andPrint()
+        r shouldHaveSize 2
+        r[0] shouldBe "mov R7, R5"
+        r[1] shouldBe "mov R6, R4"
+    }
+
+    @Test fun `RZ = RZ`() {
+        val r = compileProc("RZ = RZ").andPrint()
+        r shouldHaveSize 0
+
+    }
 
 
 

@@ -370,7 +370,8 @@ fun ViperRatCompiler.compileAssignPairTo(dest: RegisterPairNode, right: Node, lo
         }
         is RegisterPairNode -> {
             if (src.pair.uppercase() != dest.pair.uppercase()) {
-                errorWrongExpression(loc)
+                compileAssignRegisterTo(dest.highReg(), src.highReg(), loc)
+                compileAssignRegisterTo(dest.lowReg(), src.lowReg(), loc)
             }
         }
 
