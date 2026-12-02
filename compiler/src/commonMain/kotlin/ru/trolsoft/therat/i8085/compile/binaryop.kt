@@ -5,6 +5,7 @@ import ru.trolsoft.compiler.compiler.errorLimitedValueExpected
 import ru.trolsoft.compiler.general.DataType
 import ru.trolsoft.compiler.lexer.SourceLocation
 import ru.trolsoft.compiler.parser.*
+import ru.trolsoft.compiler.parser.RegisterPairNode
 import ru.trolsoft.therat.i8085.*
 import ru.trolsoft.therat.i8085.errorPairExpectedButRegisterFound
 import ru.trolsoft.therat.i8085.errorRegisterExpectedButPairFound
@@ -83,30 +84,6 @@ fun I8085RatCompiler.compileAssignMemTo(memDest: MemArrayNode, src: Node, loc: S
                 }
             }
     }
-}
-
-private fun I8085RatCompiler.isRegWithOptionalIncOrDec(node: Node, regName: String? = null): Boolean {
-    val expr = when (node) {
-        is PrefixOperNode -> {
-            if (node.operator != Operator.INC && node.operator != Operator.DEC) {
-                return false
-            }
-            node.expression
-        }
-        is SuffixOperNode -> {
-            if (node.operator != Operator.DEC && node.operator != Operator.INC) {
-                return false
-            }
-            node.expression
-        }
-        is RegisterNode, is RegisterPairNode -> node
-        else -> return false
-    }
-    if (regName == null) {
-        return expr is RegisterNode || expr is RegisterPairNode
-    }
-    val arg = resolveArg(expr)
-    return arg is RegisterNode && arg.reg.equals(regName, true) || arg is RegisterPairNode && arg.pair.equals(regName, true)
 }
 
 private fun I8085RatCompiler.compilePrefixIncDec(node: Node, loc: SourceLocation): Node =

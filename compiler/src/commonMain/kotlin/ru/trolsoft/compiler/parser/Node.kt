@@ -60,6 +60,11 @@ data class RegisterNode(private val loc: SourceLocation, val reg: String) : Node
     override fun toString(): String = "reg#$reg"
 }
 
+data class RegisterPairNode(private val loc: SourceLocation, val pair: String) : Node {
+    override fun getLocation(): SourceLocation = loc
+    override fun toString(): String = "pair#$pair"
+}
+
 
 data class RegisterGroupNode(private val loc: SourceLocation, val regs: List<String>) : Node {
     override fun getLocation(): SourceLocation = loc

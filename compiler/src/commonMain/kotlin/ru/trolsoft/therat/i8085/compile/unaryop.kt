@@ -3,7 +3,7 @@ package ru.trolsoft.therat.i8085.compile
 import ru.trolsoft.compiler.compiler.errorWrongExpression
 import ru.trolsoft.compiler.parser.*
 import ru.trolsoft.therat.i8085.I8085RatCompiler
-import ru.trolsoft.therat.i8085.RegisterPairNode
+import ru.trolsoft.compiler.parser.RegisterPairNode
 
 internal fun I8085RatCompiler.compileSuffixOp(node: SuffixOperNode) {
     when (val expr = resolveArg(node.expression)) {

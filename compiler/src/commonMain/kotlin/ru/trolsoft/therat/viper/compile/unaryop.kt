@@ -5,7 +5,7 @@ import ru.trolsoft.compiler.parser.Operator
 import ru.trolsoft.compiler.parser.PrefixOperNode
 import ru.trolsoft.compiler.parser.RegisterNode
 import ru.trolsoft.compiler.parser.SuffixOperNode
-import ru.trolsoft.therat.viper.RegisterPairNode
+import ru.trolsoft.compiler.parser.RegisterPairNode
 import ru.trolsoft.therat.viper.ViperRatCompiler
 
 internal fun ViperRatCompiler.compileSuffixOp(node: SuffixOperNode) {

@@ -20,7 +20,7 @@ import ru.trolsoft.compiler.parser.RegisterNode
 import ru.trolsoft.compiler.parser.SuffixOperNode
 import ru.trolsoft.compiler.parser.VariableNode
 import ru.trolsoft.compiler.parser.errorNumberExpected
-import ru.trolsoft.therat.viper.RegisterPairNode
+import ru.trolsoft.compiler.parser.RegisterPairNode
 import ru.trolsoft.therat.viper.ViperRatCompiler
 import ru.trolsoft.therat.viper.errorUnsupportedMemoryLoadIndex
 import ru.trolsoft.therat.viper.errorUnsupportedMemoryStoreIndex
@@ -157,30 +157,6 @@ private fun ViperRatCompiler.compileIncDec(reg: Node, operator: Operator, loc: S
         }
         else -> internalError()
     }
-}
-
-internal fun ViperRatCompiler.isRegWithOptionalIncOrDec(node: Node, regName: String? = null): Boolean {
-    val expr = when (node) {
-        is PrefixOperNode -> {
-            if (node.operator != Operator.INC && node.operator != Operator.DEC) {
-                return false
-            }
-            node.expression
-        }
-        is SuffixOperNode -> {
-            if (node.operator != Operator.DEC && node.operator != Operator.INC) {
-                return false
-            }
-            node.expression
-        }
-        is RegisterNode, is RegisterPairNode -> node
-        else -> return false
-    }
-    if (regName == null) {
-        return expr is RegisterNode || expr is RegisterPairNode
-    }
-    val arg = resolveArg(expr)
-    return arg is RegisterNode && arg.reg.equals(regName, true) || arg is RegisterPairNode && arg.pair.equals(regName, true)
 }
 
 private fun ViperRatCompiler.isRegWithOptionalIncOrDecMemStore(node: Node): Boolean {
