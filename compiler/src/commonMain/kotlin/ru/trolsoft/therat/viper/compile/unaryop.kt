@@ -2,12 +2,21 @@ package ru.trolsoft.therat.viper.compile
 
 import ru.trolsoft.compiler.compiler.errorWrongExpression
 import ru.trolsoft.compiler.parser.Operator
+import ru.trolsoft.compiler.parser.PrefixOperNode
 import ru.trolsoft.compiler.parser.RegisterNode
 import ru.trolsoft.compiler.parser.SuffixOperNode
 import ru.trolsoft.therat.viper.RegisterPairNode
 import ru.trolsoft.therat.viper.ViperRatCompiler
 
 internal fun ViperRatCompiler.compileSuffixOp(node: SuffixOperNode) {
+    when (val expr = resolveArg(node.expression)) {
+        is RegisterNode -> compileRegOp(expr, node.operator)
+        is RegisterPairNode -> compileRegPairOp(expr, node.operator)
+        else -> errorWrongExpression(node)
+    }
+}
+
+internal fun ViperRatCompiler.compilePrefixOp(node: PrefixOperNode) {
     when (val expr = resolveArg(node.expression)) {
         is RegisterNode -> compileRegOp(expr, node.operator)
         is RegisterPairNode -> compileRegPairOp(expr, node.operator)

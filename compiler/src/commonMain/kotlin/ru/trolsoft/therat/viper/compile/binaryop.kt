@@ -205,9 +205,14 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
             }
             compileAsmRegNum("loadi", dest, src.variable.offset, loc, radix = 16)
         }
-//        src is MemArrayNode -> {
-//            errorUnsupportedOperation(src)
-//        }
+        src is MemArrayNode -> {
+            val index = resolveArg(src.index)
+            if (isRegWithOptionalIncOrDec(index)) {
+                compileAssignRegToMem(dest, index, loc)
+            } else {
+                errorWrongExpression(src)
+            }
+        }
 //        reg.isA() && src is MemArrayNode -> {
 //            val index = resolveArg(src.index)
 //            when {
@@ -265,6 +270,29 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
             }
         else -> {
             errorWrongExpression(dest)
+        }
+    }
+}
+
+private fun ViperRatCompiler.compileAssignRegToMem(dest: RegisterNode, index: Node, loc: SourceLocation) {
+    when (index) {
+        is RegisterPairNode -> {
+            // mem[RZ] → load Rn (без inc/dec)
+            compileAsmReg("load", dest, loc)
+        }
+        is PrefixOperNode -> {
+            // mem[++RZ] → inc RZ; load Rn
+            val pair = resolveArg(index.expression) as RegisterPairNode
+            val cmd = if (index.operator == Operator.INC) "inc" else "dec"
+            compileAsmPair(cmd, pair, loc)
+            compileAsmReg("load", dest, loc)
+        }
+        is SuffixOperNode -> {
+            // mem[RZ++] → load Rn; inc RZ
+            val pair = resolveArg(index.expression) as RegisterPairNode
+            compileAsmReg("load", dest, loc)
+            val cmd = if (index.operator == Operator.INC) "inc" else "dec"
+            compileAsmPair(cmd, pair, loc)
         }
     }
 }

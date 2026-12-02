@@ -1,7 +1,9 @@
 package ru.trolsoft.therat.viper.compiler
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import ru.trolsoft.compiler.compiler.CompilerException
 import ru.trolsoft.therat.avr.compiler.andPrint
 import kotlin.test.Test
 
@@ -95,6 +97,99 @@ class ExpressionCompilerTest {
         r shouldHaveSize 1
         r[0] shouldBe "lsl R0"
     }
+
+    @Test fun `RX++`() {
+        val r = compileProc("RX++")
+        r shouldHaveSize 1
+        r[0] shouldBe "inc RX"
+    }
+
+
+    @Test fun `RX++ hex`() {
+        compileHexProc("RX++") shouldBe "E8"
+    }
+
+    @Test fun `++RX`() {
+        val r = compileProc("++RX").andPrint()
+        r shouldHaveSize 1
+        r[0] shouldBe "inc RX"
+    }
+
+    @Test fun `RY--`() {
+        val r = compileProc("RY--")
+        r shouldHaveSize 1
+        r[0] shouldBe "dec RY"
+    }
+
+
+    @Test fun `RY-- hex`() {
+        compileHexProc("RY--") shouldBe "EB"
+    }
+
+    @Test fun `--RY`() {
+        val r = compileProc("--RY").andPrint()
+        r shouldHaveSize 1
+        r[0] shouldBe "dec RY"
+    }
+
+    @Test fun `r5 = mem(Z)`() {
+        val r = compileProc("r5 = mem[RZ]")
+        r shouldHaveSize 1
+        r[0] shouldBe "load R5"
+    }
+
+    @Test fun `r5 = mem(Z++)`() {
+        val r = compileProc("r1 = mem[RZ++]")
+        r shouldHaveSize 2
+        r[0] shouldBe "load R1"
+        r[1] shouldBe "inc RZ"
+    }
+
+    @Test fun `r5 = mem(++Z)`() {
+        val r = compileProc("r2 = mem[++RZ]")
+        r shouldHaveSize 2
+        r[0] shouldBe "inc RZ"
+        r[1] shouldBe "load R2"
+    }
+
+    @Test fun `r5 = mem(Z--)`() {
+        val r = compileProc("r1 = mem[RZ--]")
+        r shouldHaveSize 2
+        r[0] shouldBe "load R1"
+        r[1] shouldBe "dec RZ"
+    }
+
+    @Test fun `r5 = mem(--Z)`() {
+        val r = compileProc("r2 = mem[--RZ]")
+        r shouldHaveSize 2
+        r[0] shouldBe "dec RZ"
+        r[1] shouldBe "load R2"
+    }
+
+    @Test fun `r5 = mem(X)`() {
+        shouldThrow<CompilerException> {
+            compileProc("r5 = mem[RX]")
+        }.message shouldBe "Operation not supported, use RZ index for memory loading"
+    }
+
+    @Test fun `r0 = mem(Y)`() {
+        shouldThrow<CompilerException> {
+            compileProc("r0 = mem[RY]")
+        }.message shouldBe "Operation not supported, use RZ index for memory loading"
+    }
+
+    @Test fun `r5 = mem(X++)`() {
+        shouldThrow<CompilerException> {
+            compileProc("r5 = mem[RX++]")
+        }.message shouldBe "Operation not supported, use RZ index for memory loading"
+    }
+
+    @Test fun `r0 = mem(--Y)`() {
+        shouldThrow<CompilerException> {
+            compileProc("r0 = mem[--RY]")
+        }.message shouldBe "Operation not supported, use RZ index for memory loading"
+    }
+
 
 //    @Test fun `RX += RY`() {
 //        val r = compileProc("RX += RY")

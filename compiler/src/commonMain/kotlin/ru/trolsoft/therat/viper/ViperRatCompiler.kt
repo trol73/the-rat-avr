@@ -290,6 +290,13 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             is LoopNode -> compileLoop(node)
             is BinaryOperNode -> compileBinaryOp(node)
             is SuffixOperNode -> compileSuffixOp(node)
+            is PrefixOperNode -> {
+                if (node.operator == Operator.INC || node.operator == Operator.DEC) {
+                    compilePrefixOp(node)
+                } else {
+                    errorUnexpectedExpression(node)
+                }
+            }
             is IfNode -> compileIf(node)
 //            is DoWhileNode -> compileDoWhile(this, node)
             is DataBlockNode -> compileDataBlock(node)
