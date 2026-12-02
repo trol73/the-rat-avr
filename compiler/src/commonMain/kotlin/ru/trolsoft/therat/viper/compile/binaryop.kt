@@ -23,6 +23,7 @@ import ru.trolsoft.compiler.parser.errorNumberExpected
 import ru.trolsoft.therat.viper.RegisterPairNode
 import ru.trolsoft.therat.viper.ViperRatCompiler
 import ru.trolsoft.therat.viper.errorUnsupportedMemoryLoadIndex
+import ru.trolsoft.therat.viper.errorUnsupportedMemoryStoreIndex
 
 internal fun ViperRatCompiler.compileAssignOp(assign: BinaryOperNode) {
     compileAssignOp(assign.left, assign.right, assign.getLocation())
@@ -37,9 +38,6 @@ internal fun ViperRatCompiler.compileAssignOpViper(leftArg: Node, rightArg: Node
         }
         left is RegisterPairNode -> {
             compileAssignPairTo(left, right, loc)
-        }
-        right is RegisterNode -> {
-            compileAssignNodeToRegister(left, right, loc)
         }
         right is BinaryOperNode && right.operator == Operator.ASSIGN -> {
             compileAssignOp(right)
@@ -56,6 +54,9 @@ internal fun ViperRatCompiler.compileAssignOpViper(leftArg: Node, rightArg: Node
                 errorWrongExpression(leftArg)
             }
         }
+        right is RegisterNode -> {
+            compileAssignNodeToRegister(left, right, loc)
+        }
         else -> {
             errorWrongExpression(leftArg)
         }
@@ -64,28 +65,24 @@ internal fun ViperRatCompiler.compileAssignOpViper(leftArg: Node, rightArg: Node
 
 fun ViperRatCompiler.compileAssignMemTo(memDest: MemArrayNode, src: Node, loc: SourceLocation) {
     when {
+        isRegWithOptionalIncOrDec(src) && isRegWithOptionalIncOrDecMemStore(memDest.index) -> {
+            compileAssignIndexedMemToReg(memDest.index, src, loc)
+        }
         memDest.index is NumberNode -> {
             when {
-                isRegWithOptionalIncOrDec(src, "HL") ->
-                    compileWithPrefixOrSuffix(src, loc) {
-                        compileAsmNum("shld", memDest.index, loc)
+                isRegWithOptionalIncOrDec(src) -> {
+                    compileWithPrefixOrSuffix(src, loc) { reg: Node ->
+                        if (reg is RegisterNode) {
+                            compileAsmRegNum("storei", reg, memDest.index, loc)
+                        } else {
+                            errorWrongExpression(src)
+                        }
                     }
-                isRegWithOptionalIncOrDec(src, "A") ->
-                    compileWithPrefixOrSuffix(src, loc) {
-                        compileAsmNum("sta", memDest.index, loc)
-                    }
+                }
                 else -> errorWrongExpression(src)
             }
         }
-        src is NumberNode -> {
-            when {
-                isRegWithOptionalIncOrDec(memDest.index, "HL") -> {
-                    compileWithPrefixOrSuffix(memDest.index, loc) {
-                        compileAsmRegNum("mvi", RegisterNode(memDest.getLocation(), "M"), src, loc)
-                    }
-                }
-            }
-        }
+
         isRegWithOptionalIncOrDec(src) && isRegWithOptionalIncOrDec(memDest.index, "HL") ->
             compileWithPrefixOrSuffix(memDest.index, loc) {
                 compileWithPrefixOrSuffix(src, loc) { reg: Node ->
@@ -96,32 +93,21 @@ fun ViperRatCompiler.compileAssignMemTo(memDest: MemArrayNode, src: Node, loc: S
                     }
                 }
             }
+        isRegWithOptionalIncOrDec(src) -> {
+            val innerPair = when (val rawIdx = resolveArg(memDest.index)) {
+                is RegisterPairNode -> rawIdx
+                is PrefixOperNode -> resolveArg(rawIdx.expression) as? RegisterPairNode
+                is SuffixOperNode -> resolveArg(rawIdx.expression) as? RegisterPairNode
+                else -> null
+            }
+            if (innerPair != null && innerPair.pair != "RY") {
+                errorUnsupportedMemoryStoreIndex(innerPair)
+            }
+            errorWrongExpression(memDest.index)
+        }
     }
 }
 
-private fun ViperRatCompiler.isRegWithOptionalIncOrDec(node: Node, regName: String? = null): Boolean {
-    val expr = when (node) {
-        is PrefixOperNode -> {
-            if (node.operator != Operator.INC && node.operator != Operator.DEC) {
-                return false
-            }
-            node.expression
-        }
-        is SuffixOperNode -> {
-            if (node.operator != Operator.DEC && node.operator != Operator.INC) {
-                return false
-            }
-            node.expression
-        }
-        is RegisterNode, is RegisterPairNode -> node
-        else -> return false
-    }
-    if (regName == null) {
-        return expr is RegisterNode || expr is RegisterPairNode
-    }
-    val arg = resolveArg(expr)
-    return arg is RegisterNode && arg.reg.equals(regName, true) || arg is RegisterPairNode && arg.pair.equals(regName, true)
-}
 
 private fun ViperRatCompiler.compilePrefixIncDec(node: Node, loc: SourceLocation): Node =
     when (node) {
@@ -170,6 +156,79 @@ private fun ViperRatCompiler.compileIncDec(reg: Node, operator: Operator, loc: S
             }
         }
         else -> internalError()
+    }
+}
+
+internal fun ViperRatCompiler.isRegWithOptionalIncOrDec(node: Node, regName: String? = null): Boolean {
+    val expr = when (node) {
+        is PrefixOperNode -> {
+            if (node.operator != Operator.INC && node.operator != Operator.DEC) {
+                return false
+            }
+            node.expression
+        }
+        is SuffixOperNode -> {
+            if (node.operator != Operator.DEC && node.operator != Operator.INC) {
+                return false
+            }
+            node.expression
+        }
+        is RegisterNode, is RegisterPairNode -> node
+        else -> return false
+    }
+    if (regName == null) {
+        return expr is RegisterNode || expr is RegisterPairNode
+    }
+    val arg = resolveArg(expr)
+    return arg is RegisterNode && arg.reg.equals(regName, true) || arg is RegisterPairNode && arg.pair.equals(regName, true)
+}
+
+private fun ViperRatCompiler.isRegWithOptionalIncOrDecMemStore(node: Node): Boolean {
+    val expr = when (node) {
+        is PrefixOperNode -> {
+            if (node.operator != Operator.INC && node.operator != Operator.DEC) {
+                return false
+            }
+            node.expression
+        }
+        is SuffixOperNode -> {
+            if (node.operator != Operator.DEC && node.operator != Operator.INC) {
+                return false
+            }
+            node.expression
+        }
+        is RegisterPairNode -> node
+        else -> return false
+    }
+    val arg = resolveArg(expr)
+    return arg is RegisterPairNode && arg.pair.equals("RY", true)
+}
+
+private fun ViperRatCompiler.compileAssignIndexedMemToReg(index: Node, src: Node, loc: SourceLocation) {
+    when (index) {
+        is RegisterPairNode -> {
+            // mem[RY] = reg → store reg
+            val reg = resolveArg(src) as RegisterNode
+            compileAsmReg("store", reg, loc)
+        }
+        is PrefixOperNode -> {
+            // mem[++RY] = reg → inc RY; store reg
+            val pair = resolveArg(index.expression) as RegisterPairNode
+            if (pair.pair != "RY") errorUnsupportedMemoryStoreIndex(pair)
+            val cmd = if (index.operator == Operator.INC) "inc" else "dec"
+            compileAsmPair(cmd, pair, loc)
+            val reg = resolveArg(src) as RegisterNode
+            compileAsmReg("store", reg, loc)
+        }
+        is SuffixOperNode -> {
+            // mem[RY++] = reg → store reg; inc RY
+            val pair = resolveArg(index.expression) as RegisterPairNode
+            if (pair.pair != "RY") errorUnsupportedMemoryStoreIndex(pair)
+            val reg = resolveArg(src) as RegisterNode
+            compileAsmReg("store", reg, loc)
+            val cmd = if (index.operator == Operator.INC) "inc" else "dec"
+            compileAsmPair(cmd, pair, loc)
+        }
     }
 }
 
@@ -374,28 +433,6 @@ internal fun ViperRatCompiler.compileAssignNodeToRegister(left: Node, reg: Regis
             compileAsmRegNum("storei", reg, index, loc)
         } else {
             errorUnsupportedOperation(dest)
-        }
-
-        when {
-
-//            isRegWithOptionalIncOrDec(dest.index, "HL") -> {
-//                compileWithPrefixOrSuffix(dest.index, loc) {
-//                    compileAssignRegisterTo(RegisterNode(dest.getLocation(), "M"), reg, loc)
-//                }
-//            }
-//
-//            reg.isA() && (isRegWithOptionalIncOrDec(dest.index, "BC") || isRegWithOptionalIncOrDec(
-//                dest.index,
-//                "DE"
-//            )) -> {
-//                compileWithPrefixOrSuffix(dest.index, loc) { pair ->
-//                    compileAsmPair("stax", pair as RegisterPairNode, loc)
-//                }
-//            }
-//
-//            dest.index is NumberNode -> {
-//                compileAsmNum("sta", dest.index, loc)
-//            }
         }
     } else if (dest is PortArrayNode) {
         if (dest.index !is NumberNode) {

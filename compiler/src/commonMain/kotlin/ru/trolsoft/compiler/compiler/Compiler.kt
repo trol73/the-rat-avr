@@ -1,6 +1,9 @@
 package ru.trolsoft.compiler.compiler
 
+import kotlinx.io.Buffer
+import kotlinx.io.RawSink
 import ru.trolsoft.compiler.general.CycleBlock
+import ru.trolsoft.compiler.general.Use
 import ru.trolsoft.compiler.general.Var
 import ru.trolsoft.compiler.generator.*
 import ru.trolsoft.compiler.lexer.CachedFileLoader
@@ -8,20 +11,13 @@ import ru.trolsoft.compiler.lexer.FileLoader
 import ru.trolsoft.compiler.lexer.SourceLocation
 import ru.trolsoft.compiler.lexer.TokenStream
 import ru.trolsoft.compiler.parser.*
-import ru.trolsoft.compiler.utils.RatEncoding
-import ru.trolsoft.compiler.utils.RatEncodingReader
-import ru.trolsoft.compiler.utils.Stack
-import ru.trolsoft.compiler.utils.ConsoleReporter
+import ru.trolsoft.compiler.utils.*
 import ru.trolsoft.therat.arch.ArgLabel
 import ru.trolsoft.therat.arch.AsmArg
 import ru.trolsoft.therat.arch.AsmCmd
 import ru.trolsoft.therat.arch.DeferredNumberArg
 import ru.trolsoft.therat.lang.Scanner
 import ru.trolsoft.therat.preprocessor.Preprocessor
-import kotlinx.io.Buffer
-import kotlinx.io.RawSink
-import ru.trolsoft.compiler.general.Use
-import ru.trolsoft.compiler.utils.resolvePath
 
 abstract class Compiler(
     protected val scanner: Scanner,
@@ -926,6 +922,30 @@ abstract class Compiler(
             }
         }
     }
+
+//    internal fun isRegWithOptionalIncOrDec(node: Node, regName: String? = null): Boolean {
+//        val expr = when (node) {
+//            is PrefixOperNode -> {
+//                if (node.operator != Operator.INC && node.operator != Operator.DEC) {
+//                    return false
+//                }
+//                node.expression
+//            }
+//            is SuffixOperNode -> {
+//                if (node.operator != Operator.DEC && node.operator != Operator.INC) {
+//                    return false
+//                }
+//                node.expression
+//            }
+//            is RegisterNode, is RegisterPairNode -> node
+//            else -> return false
+//        }
+//        if (regName == null) {
+//            return expr is RegisterNode || expr is RegisterPairNode
+//        }
+//        val arg = resolveArg(expr)
+//        return arg is RegisterNode && arg.reg.equals(regName, true) || arg is RegisterPairNode && arg.pair.equals(regName, true)
+//    }
 
 }
 

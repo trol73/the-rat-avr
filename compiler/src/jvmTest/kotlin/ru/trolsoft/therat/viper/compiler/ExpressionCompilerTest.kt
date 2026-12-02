@@ -104,7 +104,6 @@ class ExpressionCompilerTest {
         r[0] shouldBe "inc RX"
     }
 
-
     @Test fun `RX++ hex`() {
         compileHexProc("RX++") shouldBe "E8"
     }
@@ -169,26 +168,87 @@ class ExpressionCompilerTest {
     @Test fun `r5 = mem(X)`() {
         shouldThrow<CompilerException> {
             compileProc("r5 = mem[RX]")
-        }.message shouldBe "Operation not supported, use RZ index for memory loading"
+        }.message shouldBe "Memory load requires RZ register pair as index"
     }
 
     @Test fun `r0 = mem(Y)`() {
         shouldThrow<CompilerException> {
             compileProc("r0 = mem[RY]")
-        }.message shouldBe "Operation not supported, use RZ index for memory loading"
+        }.message shouldBe "Memory load requires RZ register pair as index"
     }
 
     @Test fun `r5 = mem(X++)`() {
         shouldThrow<CompilerException> {
             compileProc("r5 = mem[RX++]")
-        }.message shouldBe "Operation not supported, use RZ index for memory loading"
+        }.message shouldBe "Memory load requires RZ register pair as index"
     }
 
     @Test fun `r0 = mem(--Y)`() {
         shouldThrow<CompilerException> {
             compileProc("r0 = mem[--RY]")
-        }.message shouldBe "Operation not supported, use RZ index for memory loading"
+        }.message shouldBe "Memory load requires RZ register pair as index"
     }
+
+    @Test fun `mem(Y) = r1`() {
+        val r = compileProc("mem[RY] = r1")
+        r shouldHaveSize 1
+        r[0] shouldBe "store R1"
+    }
+
+    @Test fun `mem(Y++) = r1`() {
+        val r = compileProc("mem[RY++] = r1")
+        r shouldHaveSize 2
+        r[0] shouldBe "store R1"
+        r[1] shouldBe "inc RY"
+    }
+
+    @Test fun `mem(++Y) = r1`() {
+        val r = compileProc("mem[++RY] = r1")
+        r shouldHaveSize 2
+        r[0] shouldBe "inc RY"
+        r[1] shouldBe "store R1"
+    }
+
+    @Test fun `mem(Y--) = r1`() {
+        val r = compileProc("mem[RY--] = r1")
+        r shouldHaveSize 2
+        r[0] shouldBe "store R1"
+        r[1] shouldBe "dec RY"
+    }
+
+    @Test fun `mem(--Y) = r2`() {
+        val r = compileProc("mem[--RY] = r2")
+        r shouldHaveSize 2
+        r[0] shouldBe "dec RY"
+        r[1] shouldBe "store R2"
+    }
+
+    @Test fun `mem(X) = r1`() {
+        shouldThrow<CompilerException> {
+            compileProc("mem[RX] = r1")
+        }.message shouldBe "Memory store requires RY register pair as index"
+    }
+
+    @Test fun `mem(Z) = r0`() {
+        shouldThrow<CompilerException> {
+            compileProc("mem[RZ] = r0")
+        }.message shouldBe "Memory store requires RY register pair as index"
+    }
+
+    @Test fun `mem(X++) = r5`() {
+        shouldThrow<CompilerException> {
+            compileProc("mem[RX++] = r5")
+        }.message shouldBe "Memory store requires RY register pair as index"
+    }
+
+    @Test fun `mem(--X) = r0`() {
+        shouldThrow<CompilerException> {
+            compileProc("mem[--RX] = r0")
+        }.message shouldBe "Memory store requires RY register pair as index"
+    }
+
+
+
 
 
 //    @Test fun `RX += RY`() {
