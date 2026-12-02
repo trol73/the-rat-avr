@@ -189,83 +189,6 @@ class ViperRatCompiler(
         return arg
     }
 
-
-    /*
-private fun resolveIdentifierArg(arg: IdentifierNode): Node {
-        when (arg.name) {
-            "RAMEND" -> {
-                val dev = getDevice()
-                val ramend = dev.ramStart + dev.ramSize - 1
-                return NumberNode(arg.getLocation(), ramend, 16)
-            }
-        }
-        val proc = currentProc
-        val inlineArg = resolveInlineArg(arg.name)
-        when {
-            inlineCallStack.isNotEmpty() && inlineArg != null -> {
-                return resolveArg(inlineArg)
-            }
-
-            proc != null && proc.hasUse(arg.name) -> {
-                return proc.getUse(arg.name)!!.reg
-            }
-
-            proc != null && proc.hasArg(arg) -> {
-                val procArg = proc.getArg(arg) ?: internalError()
-                return resolveArg(procArg)
-            }
-
-            uses.containsKey(arg.name) -> {
-                return uses[arg.name]?.reg ?: internalError()
-            }
-
-            getVar(arg.name) != null -> {
-                val variable = getVar(arg.name)!!
-                return VariableNode(arg.getLocation(), variable, getVariableAddress(variable))
-            }
-
-            getExternVar(arg.name) != null -> {
-                val v = getExternVar(arg.name)!!
-                val struct = structures[v.structName]
-                return ResolvedExternVar(arg.getLocation(), arg.name, v.arraySize, v.dataType, struct)
-            }
-
-            getExternProc(arg.name) != null -> {
-                val p = getExternProc(arg.name)!!
-                return ResolvedExternProc(arg.getLocation(), arg.name, p.args)
-            }
-
-        }
-        return arg
-    }
-     */
-    private fun compileProc(proc: ProcNode) {
-        val dirOffset = directiveOffset
-        if (dirOffset != null) {
-            if (proc.inline) {
-                errorUnexpectedDirective(directiveOffsetNode!!)
-            }
-
-            org(dirOffset)
-            directiveOffset = null
-            directiveOffsetNode = null
-        }
-        if (!proc.inline) {
-            addLabel(proc.name, proc.getLocation())
-
-            currentProc = Procedure(proc.name, proc.args, proc.results, proc)
-            // Process local const declarations in the procedure body
-            for (bodyNode in proc.body) {
-                if (bodyNode is ConstValueNode) {
-                    currentProc!!.addConst(bodyNode.name, bodyNode.expr)
-                }
-            }
-            compileNode(proc.body)
-            addLine()
-            currentProc = null
-        }
-    }
-
     override fun compileNode(node: Node) {
         when (node) {
             is CompoundStmt -> {
@@ -435,33 +358,33 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             indexesMap[regName] = i
             valuesMap[regName] = value.value
         }
-        val bi = indexesMap["B"]
-        val ci = indexesMap["C"]
-        if (bi != null && ci != null) {
-            val high = (res[bi]!!.second as NumberNode).value
-            val lo = (res[ci]!!.second as NumberNode).value
-            val value = NumberNode(res[bi]!!.second.getLocation(), (high shl 8) + lo, 16)
-            res[bi] = Pair(RegisterPairNode(res[bi]!!.first.getLocation(), "BC"), value)
-            res[ci] = null
-        }
-        val di = indexesMap["D"]
-        val ei = indexesMap["E"]
-        if (di != null && ei != null) {
-            val high = (res[di]!!.second as NumberNode).value
-            val lo = (res[ei]!!.second as NumberNode).value
-            val value = NumberNode(res[di]!!.second.getLocation(), (high shl 8) + lo, 16)
-            res[di] = Pair(RegisterPairNode(res[di]!!.first.getLocation(), "DE"), value)
-            res[ei] = null
-        }
-        val hi = indexesMap["H"]
-        val li = indexesMap["L"]
-        if (hi != null && li != null) {
-            val high = (res[hi]!!.second as NumberNode).value
-            val lo = (res[li]!!.second as NumberNode).value
-            val value = NumberNode(res[hi]!!.second.getLocation(), (high shl 8) + lo, 16)
-            res[hi] = Pair(RegisterPairNode(res[li]!!.first.getLocation(), "DE"), value)
-            res[li] = null
-        }
+//        val bi = indexesMap["B"]
+//        val ci = indexesMap["C"]
+//        if (bi != null && ci != null) {
+//            val high = (res[bi]!!.second as NumberNode).value
+//            val lo = (res[ci]!!.second as NumberNode).value
+//            val value = NumberNode(res[bi]!!.second.getLocation(), (high shl 8) + lo, 16)
+//            res[bi] = Pair(RegisterPairNode(res[bi]!!.first.getLocation(), "BC"), value)
+//            res[ci] = null
+//        }
+//        val di = indexesMap["D"]
+//        val ei = indexesMap["E"]
+//        if (di != null && ei != null) {
+//            val high = (res[di]!!.second as NumberNode).value
+//            val lo = (res[ei]!!.second as NumberNode).value
+//            val value = NumberNode(res[di]!!.second.getLocation(), (high shl 8) + lo, 16)
+//            res[di] = Pair(RegisterPairNode(res[di]!!.first.getLocation(), "DE"), value)
+//            res[ei] = null
+//        }
+//        val hi = indexesMap["H"]
+//        val li = indexesMap["L"]
+//        if (hi != null && li != null) {
+//            val high = (res[hi]!!.second as NumberNode).value
+//            val lo = (res[li]!!.second as NumberNode).value
+//            val value = NumberNode(res[hi]!!.second.getLocation(), (high shl 8) + lo, 16)
+//            res[hi] = Pair(RegisterPairNode(res[li]!!.first.getLocation(), "DE"), value)
+//            res[li] = null
+//        }
         return res
     }
 

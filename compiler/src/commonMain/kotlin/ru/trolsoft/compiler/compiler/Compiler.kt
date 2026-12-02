@@ -982,5 +982,45 @@ abstract class Compiler(
         }
     }
 
+    open fun compileProc(proc: ProcNode) {
+        handleOrgDirectiveBeforeBody(proc)
+        if (!proc.inline) {
+            val location = proc.getLocation()
+            handleProcStartHooks(proc, location)
+            val bodyStartCommands = totalCommands
+            addLabel(proc.name, location)
+            currentProc = Procedure(proc.name, proc.args, proc.results, proc)
+            // Process local const declarations in the procedure body
+            for (bodyNode in proc.body) {
+                if (bodyNode is ConstValueNode) {
+                    currentProc!!.addConst(bodyNode.name, bodyNode.expr)
+                }
+            }
+            compileNode(proc.body)
+            addLine()
+            currentProc = null
+            handleProcEndHooks(proc, location, bodyStartCommands)
+        }
+        checkProcArgsAfterBody(proc.args)
+    }
+
+    protected open fun handleOrgDirectiveBeforeBody(proc: ProcNode) {
+        val dirOffset = directiveOffset
+        if (dirOffset != null) {
+            if (proc.inline) {
+                errorUnexpectedDirective(directiveOffsetNode!!)
+            }
+            org(dirOffset)
+            directiveOffset = null
+            directiveOffsetNode = null
+        }
+    }
+
+    protected open fun handleProcStartHooks(proc: ProcNode, location: SourceLocation) {}
+
+    protected open fun handleProcEndHooks(proc: ProcNode, location: SourceLocation, bodyStartCommands: Int) {}
+
+    protected open fun checkProcArgsAfterBody(args: List<ProcArgumentNode>) {}
+
 }
 

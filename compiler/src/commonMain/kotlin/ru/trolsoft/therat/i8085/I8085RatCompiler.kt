@@ -231,33 +231,6 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
         return arg
     }
      */
-    private fun compileProc(proc: ProcNode) {
-        val dirOffset = directiveOffset
-        if (dirOffset != null) {
-            if (proc.inline) {
-                errorUnexpectedDirective(directiveOffsetNode!!)
-            }
-
-            org(dirOffset)
-            directiveOffset = null
-            directiveOffsetNode = null
-        }
-        if (!proc.inline) {
-            addLabel(proc.name, proc.getLocation())
-
-            currentProc = Procedure(proc.name, proc.args, proc.results, proc)
-            // Process local const declarations in the procedure body
-            for (bodyNode in proc.body) {
-                if (bodyNode is ConstValueNode) {
-                    currentProc!!.addConst(bodyNode.name, bodyNode.expr)
-                }
-            }
-            compileNode(proc.body)
-            addLine()
-            currentProc = null
-        }
-    }
-
     override fun compileNode(node: Node) {
         when (node) {
             is CompoundStmt -> {

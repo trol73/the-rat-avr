@@ -1042,35 +1042,8 @@ open class AvrRatCompiler(
         }
     }
 
-    private fun compileProc(proc: ProcNode) {
-        handleOrgDirective(proc)
-        if (!proc.inline) {
-            val location = proc.getLocation()
-            generateStartProc(proc.name, location)
-            addLabel(proc.name, location)
-            if (!proc.name.startsWith("_")) {
-                gccAsmGen?.addGlobal(proc.name)
-            }
-            currentProc = Procedure(proc.name, proc.args, proc.results, proc)
-            // Process local const declarations in the procedure body
-            for (bodyNode in proc.body) {
-                if (bodyNode is ConstValueNode) {
-                    currentProc!!.addConst(bodyNode.name, bodyNode.expr)
-                }
-            }
-            val bodyStartCommands = totalCommands
-            compileNode(proc.body)
-            addLine()
-            currentProc = null
-            checkProcedureRet(proc)
-            generateEndProc(proc.name, location)
 
-            handlePadToDirective(bodyStartCommands, location, proc)
-        }
-        checkProcArgs(proc.args)
-    }
-
-    private fun handleOrgDirective(proc: ProcNode) {
+    override fun handleOrgDirectiveBeforeBody(proc: ProcNode) {
         val dirOffset = directiveOffset
         if (dirOffset != null) {
             if (proc.inline) {
@@ -1085,16 +1058,29 @@ open class AvrRatCompiler(
         }
     }
 
+    override fun handleProcStartHooks(proc: ProcNode, location: SourceLocation) {
+        generateStartProc(proc.name, location)
+        if (!proc.name.startsWith("_")) {
+            gccAsmGen?.addGlobal(proc.name)
+        }
+    }
+
+    override fun handleProcEndHooks(proc: ProcNode, location: SourceLocation, bodyStartCommands: Int) {
+        checkProcedureRet(proc)
+        generateEndProc(proc.name, location)
+
+        handlePadToDirective(bodyStartCommands, location, proc)
+    }
+
     private fun handlePadToDirective(
-        bodyStartBytes: Int,
+        bodyStartCommands: Int,
         location: SourceLocation,
         proc: ProcNode
     ) {
         val padToNode = pendingPadToNode
         if (padToNode != null) {
             val padTo = calculateConst(padToNode.args?.first()!!)
-            val bodyEndBytes = totalBytes
-            val bodyBytes = bodyEndBytes - bodyStartBytes
+            val bodyBytes = (totalCommands - bodyStartCommands) * 2
             if (bodyBytes < padTo) {
                 val nopsNeeded = (padTo - bodyBytes)/2
                 repeat(nopsNeeded) {
@@ -1110,7 +1096,7 @@ open class AvrRatCompiler(
         }
     }
 
-    private fun checkProcArgs(args: List<ProcArgumentNode>) {
+    override fun checkProcArgsAfterBody(args: List<ProcArgumentNode>) {
         val usedArgNames = mutableSetOf<String>()
         val usedArgValues = mutableSetOf<String>()
         args.forEach {
