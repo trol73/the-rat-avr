@@ -56,6 +56,49 @@ abstract class RatParser(
     protected fun parseProcResultsDefinition(): List<ProcArgumentNode> = parseArgOrResultList()
 
     /**
+     * Common implementation for parsing extern declarations.
+     * Subclasses can override [createExternProcNode] to customize the "proc" branch.
+     */
+    protected fun parseExtern(externToken: KeywordToken): Node {
+        val varOrProc = nextToken() as? KeywordToken ?: errorInvalidExternSyntax(externToken)
+        return when (varOrProc.name) {
+            "var" -> parseExternVar(externToken)
+            "proc" -> parseExternProc(externToken, varOrProc)
+            else -> errorInvalidExternSyntax(varOrProc)
+        }
+    }
+
+    private fun parseExternVar(externToken: KeywordToken): Node {
+        val list = mutableListOf<Node>()
+        parseVarDeclaration(list)
+        return ExternVarNode(externToken.location, list)
+    }
+
+    private fun parseExternProc(externToken: KeywordToken, varOrProc: KeywordToken): Node {
+        val name = nextIdentifier()
+        checkBracket('(')
+        val args = parseProcArgsDefinition()
+        val results = mutableListOf<ProcArgumentNode>()
+        skipWhitespace()
+        val t = nextToken()
+        if (t is OperatorToken && t.name == "->") {
+            checkBracket('(')
+            results.addAll(parseProcResultsDefinition())
+        } else {
+            stream.unreadLast(t)
+        }
+        val proc = ProcNode(varOrProc.location, name.name, args, results, CompoundStmt(listOf()), false)
+        return createExternProcNode(externToken.location, proc)
+    }
+
+    /**
+     * Hook for architecture-specific extern "proc" handling.
+     * Default: no offset (AVR style). Override to parse "absolute" + offset.
+     */
+    protected open fun createExternProcNode(location: SourceLocation, proc: ProcNode): Node =
+        ExternProcNode(location, proc)
+
+    /**
      * Common implementation for parsing procedure declarations.
      * Subclasses must override parseProcArgsDefinition() and parseProcResultsDefinition()
      * to handle architecture-specific register resolution.

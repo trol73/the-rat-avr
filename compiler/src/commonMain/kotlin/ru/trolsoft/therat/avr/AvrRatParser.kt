@@ -164,34 +164,6 @@ class AvrRatParser(
         return res
     }
 
-    private fun parseExtern(externToken: KeywordToken): Node {
-        val varOrProc = nextToken() as? KeywordToken ?: errorInvalidExternSyntax(externToken)
-        return when (varOrProc.name) {
-            "var" -> {
-                val list = mutableListOf<Node>()
-                parseVarDeclaration(list)
-                ExternVarNode(externToken.location, list)
-            }
-            "proc" -> {
-                val name = nextIdentifier()
-                checkBracket('(')
-                val args = parseProcArgsDefinition()
-                val results = mutableListOf<ProcArgumentNode>()
-                // Check for results specification: -> (name: reg, ...)
-                skipWhitespace()
-                val t = nextToken()
-                if (t is OperatorToken && t.name == "->") {
-                    checkBracket('(')
-                    results.addAll(parseProcResultsDefinition())
-                } else {
-                    stream.unreadLast(t)
-                }
-                val proc = ProcNode(varOrProc.location, name.name, args, results, CompoundStmt(listOf()), false)
-                ExternProcNode(externToken.location, proc)
-            }
-            else -> errorInvalidExternSyntax(varOrProc)
-        }
-    }
 
 
 

@@ -2,6 +2,7 @@ package ru.trolsoft.therat.i8085
 
 import ru.trolsoft.compiler.general.DataType
 import ru.trolsoft.compiler.general.StructUnion
+import ru.trolsoft.compiler.lexer.SourceLocation
 import ru.trolsoft.compiler.lexer.TokenStream
 import ru.trolsoft.compiler.parser.*
 import ru.trolsoft.therat.lang.*
@@ -71,43 +72,18 @@ class I8085RatParser(
         else -> errorRegisterExpected(token)
     }
 
+    override fun createExternProcNode(location: SourceLocation, proc: ProcNode): Node {
+        nextKeyword("absolute")
+        val offset = nextNumber()
+        return ExternProcNode(location, proc, offset.value)
+    }
+
     private fun parseInline(t: KeywordToken): ProcNode {
         if (eof()) {
             errorUnexpectedEof(stream)
         }
         val procToken = nextKeyword("proc")
         return parseProc(procToken, true)
-    }
-
-    private fun parseExtern(externToken: KeywordToken): Node {
-        val varOrProc = nextToken() as? KeywordToken ?: errorInvalidExternSyntax(externToken)
-        return when (varOrProc.name) {
-            "var" -> {
-                val list = mutableListOf<Node>()
-                parseVarDeclaration(list)
-                ExternVarNode(externToken.location, list)
-            }
-            "proc" -> {
-                val name = nextIdentifier()
-                checkBracket('(')
-                val args = parseProcArgsDefinition()
-                val results = mutableListOf<ProcArgumentNode>()
-                // Check for results specification: -> (name: reg, ...)
-                skipWhitespace()
-                val t = nextToken()
-                if (t is OperatorToken && t.name == "->") {
-                    checkBracket('(')
-                    results.addAll(parseProcResultsDefinition())
-                } else {
-                    stream.unreadLast(t)
-                }
-                val proc = ProcNode(varOrProc.location, name.name, args, results, CompoundStmt(listOf()), false)
-                nextKeyword("absolute")
-                val offset = nextNumber()
-                ExternProcNode(externToken.location, proc, offset.value)
-            }
-            else -> errorInvalidExternSyntax(varOrProc)
-        }
     }
 
     override fun parseDataType(t: DataTypeToken): DataType =
