@@ -332,24 +332,12 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             else -> errorUnexpectedExpression(node)
         }
 
-    override fun optimizeAssignments(assignments: List<Pair<Node, Node>>): List<Pair<Node, Node>?> {
-        if (assignments.size < 2) {
-            return assignments
-        }
-        val res = mutableListOf<Pair<Node, Node>?>()
-        val indexesMap = mutableMapOf<String, Int>()
-        val valuesMap = mutableMapOf<String, Int>()
-        for ((i, pair) in assignments.withIndex()) {
-            res.add(pair)
-            val reg = pair.first
-            val value = resolveArg(pair.second)
-            if (reg !is RegisterNode || value !is NumberNode) {
-                continue
-            }
-            val regName = reg.reg.uppercase()
-            indexesMap[regName] = i
-            valuesMap[regName] = value.value
-        }
+
+    override fun applyPairOptimization(
+        res: MutableList<Pair<Node, Node>?>,
+        indexesMap: Map<String, Int>,
+        valuesMap: Map<String, Int>
+    ) {
         val bi = indexesMap["B"]
         val ci = indexesMap["C"]
         if (bi != null && ci != null) {
@@ -377,7 +365,6 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             res[hi] = Pair(RegisterPairNode(res[li]!!.first.getLocation(), "DE"), value)
             res[li] = null
         }
-        return res
     }
 
     private fun compileExternProc(node: ExternProcNode) {

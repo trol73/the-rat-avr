@@ -316,54 +316,6 @@ class ViperRatCompiler(
         errorUnexpectedExpression(arg)
     }
 
-    override fun optimizeAssignments(assignments: List<Pair<Node, Node>>): List<Pair<Node, Node>?> {
-        if (assignments.size < 2) {
-            return assignments
-        }
-        val res = mutableListOf<Pair<Node, Node>?>()
-        val indexesMap = mutableMapOf<String, Int>()
-        val valuesMap = mutableMapOf<String, Int>()
-        for ((i, pair) in assignments.withIndex()) {
-            res.add(pair)
-            val reg = pair.first
-            val value = resolveArg(pair.second)
-            if (reg !is RegisterNode || value !is NumberNode) {
-                continue
-            }
-            val regName = reg.reg.uppercase()
-            indexesMap[regName] = i
-            valuesMap[regName] = value.value
-        }
-//        val bi = indexesMap["B"]
-//        val ci = indexesMap["C"]
-//        if (bi != null && ci != null) {
-//            val high = (res[bi]!!.second as NumberNode).value
-//            val lo = (res[ci]!!.second as NumberNode).value
-//            val value = NumberNode(res[bi]!!.second.getLocation(), (high shl 8) + lo, 16)
-//            res[bi] = Pair(RegisterPairNode(res[bi]!!.first.getLocation(), "BC"), value)
-//            res[ci] = null
-//        }
-//        val di = indexesMap["D"]
-//        val ei = indexesMap["E"]
-//        if (di != null && ei != null) {
-//            val high = (res[di]!!.second as NumberNode).value
-//            val lo = (res[ei]!!.second as NumberNode).value
-//            val value = NumberNode(res[di]!!.second.getLocation(), (high shl 8) + lo, 16)
-//            res[di] = Pair(RegisterPairNode(res[di]!!.first.getLocation(), "DE"), value)
-//            res[ei] = null
-//        }
-//        val hi = indexesMap["H"]
-//        val li = indexesMap["L"]
-//        if (hi != null && li != null) {
-//            val high = (res[hi]!!.second as NumberNode).value
-//            val lo = (res[li]!!.second as NumberNode).value
-//            val value = NumberNode(res[hi]!!.second.getLocation(), (high shl 8) + lo, 16)
-//            res[hi] = Pair(RegisterPairNode(res[li]!!.first.getLocation(), "DE"), value)
-//            res[li] = null
-//        }
-        return res
-    }
-
     private fun compileExternProc(node: ExternProcNode) {
         val name = node.proc.name
         checkVarOrProcDefined(name, node)

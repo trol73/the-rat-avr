@@ -1024,9 +1024,30 @@ abstract class Compiler(
 
     // --- Function call argument handling (common to Viper/I8085) ---
 
-    protected open fun optimizeAssignments(
-        assignments: List<Pair<Node, Node>>
-    ): List<Pair<Node, Node>?> = assignments
+    protected open fun optimizeAssignments(assignments: List<Pair<Node, Node>>): List<Pair<Node, Node>?> {
+        if (assignments.size < 2) {
+            return assignments
+        }
+        val res = mutableListOf<Pair<Node, Node>?>()
+        val indexesMap = mutableMapOf<String, Int>()
+        val valuesMap = mutableMapOf<String, Int>()
+        for ((i, pair) in assignments.withIndex()) {
+            res.add(pair)
+            val reg = pair.first
+            val value = resolveArg(pair.second)
+            if (reg !is RegisterNode || value !is NumberNode) continue
+            indexesMap[reg.reg.uppercase()] = i
+            valuesMap[reg.reg.uppercase()] = value.value
+        }
+        applyPairOptimization(res, indexesMap, valuesMap)
+        return res
+    }
+
+    protected open fun applyPairOptimization(
+        res: MutableList<Pair<Node, Node>?>,
+        indexesMap: Map<String, Int>,
+        valuesMap: Map<String, Int>
+    ) {}
 
     protected fun compileFunctionCallArgs(node: FunctionCallNode) {
         val proc = findProc(node)
