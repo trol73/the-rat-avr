@@ -1022,5 +1022,37 @@ abstract class Compiler(
 
     protected open fun checkProcArgsAfterBody(args: List<ProcArgumentNode>) {}
 
+    // --- Function call argument handling (common to Viper/I8085) ---
+
+    protected open fun optimizeAssignments(
+        assignments: List<Pair<Node, Node>>
+    ): List<Pair<Node, Node>?> = assignments
+
+    protected fun compileFunctionCallArgs(node: FunctionCallNode) {
+        val proc = findProc(node)
+        val assignments = mutableListOf<Pair<Node, Node>>()
+        for (callArg in node.args) {
+            if (callArg !is CallArgumentNode) {
+                errorWrongArgument(callArg)
+            }
+            if (proc.args.size < node.args.size) {
+                errorProcedureArgumentsCount(proc, node)
+            }
+            if (callArg.name == null && proc.args.size == 1) {
+                val procArg = proc.args[0]
+                assignments.add(Pair(procArg.expr, callArg.expr))
+            } else {
+                val argName = callArg.name ?: errorWrongArgument(callArg)
+                val expr = proc.getArg(argName) ?: errorWrongArgument(callArg)
+                assignments.add(Pair(expr, callArg.expr))
+            }
+        }
+        for (a in optimizeAssignments(assignments)) {
+            if (a != null) {
+                compileAssignOp(a.first, a.second, a.second.getLocation())
+            }
+        }
+    }
+
 }
 

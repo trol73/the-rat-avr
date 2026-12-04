@@ -317,31 +317,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             }
 
             is FunctionCallNode -> {
-                val proc = findProc(arg)
-                val assignments = mutableListOf<Pair<Node, Node>>()
-                for (callArg in arg.args) {
-                    if (callArg !is CallArgumentNode) {
-                        errorWrongArgument(callArg)
-                    }
-                    if (proc.args.size < arg.args.size) {
-                        errorProcedureArgumentsCount(proc, arg)
-                    }
-                    if (callArg.name == null && proc.args.size == 1) {
-                        val procArg = proc.args[0]
-                        assignments.add(Pair(procArg.expr, callArg.expr))
-                        //compileAssignOp(procArg.expr, callArg.expr, callArg.getLocation())
-                    } else {
-                        val argName = callArg.name ?: errorWrongArgument(callArg)
-                        val expr = proc.getArg(argName) ?: errorWrongArgument(callArg)
-                        assignments.add(Pair(expr, callArg.expr))
-                        //compileAssignOp(expr, callArg.expr, callArg.getLocation())
-                    }
-                }
-                for (a in optimizeAssignments(assignments)) {
-                    if (a != null) {
-                        compileAssignOp(a.first, a.second, a.second.getLocation())
-                    }
-                }
+                compileFunctionCallArgs(arg)
                 prepareAsmArg(IdentifierNode(arg.getLocation(), arg.name), type)
             }
 
@@ -356,7 +332,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             else -> errorUnexpectedExpression(node)
         }
 
-    private fun optimizeAssignments(assignments: List<Pair<Node, Node>>): List<Pair<Node, Node>?> {
+    override fun optimizeAssignments(assignments: List<Pair<Node, Node>>): List<Pair<Node, Node>?> {
         if (assignments.size < 2) {
             return assignments
         }
