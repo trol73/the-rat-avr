@@ -47,8 +47,8 @@ fun resolvePartOfXYZ(s: String) =
 fun isPartOfXYZ(s: String): Boolean = registersPartsXYZ.contains(s)
 
 
-private fun buildRegistersSet(): Set<String> {
-    return HashSet<String>().apply {
+private fun buildRegistersSet(): Set<String> =
+    HashSet<String>().apply {
         for (i in 0..31) {
             add("r$i")
         }
@@ -59,10 +59,9 @@ private fun buildRegistersSet(): Set<String> {
         add("zh")
         add("zl")
     }.toSet()
-}
 
-private fun buildRegistersUpperSet(): Set<String> {
-    return HashSet<String>().apply {
+private fun buildRegistersUpperSet(): Set<String> =
+    HashSet<String>().apply {
         for (i in 16..31) {
             add("r$i")
         }
@@ -73,10 +72,9 @@ private fun buildRegistersUpperSet(): Set<String> {
         add("zh")
         add("zl")
     }.toSet()
-}
 
-private fun buildRegistersEvenSet(): Set<String> {
-    return HashSet<String>().apply {
+private fun buildRegistersEvenSet(): Set<String> =
+    HashSet<String>().apply {
         for (i in 0..31 step 2) {
             add("r$i")
         }
@@ -84,4 +82,3 @@ private fun buildRegistersEvenSet(): Set<String> {
         add("yl")
         add("zl")
     }.toSet()
-}

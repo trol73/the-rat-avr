@@ -361,6 +361,9 @@ class ViperCompilerTest {
         compile(RJMPB, 0x7F.toArg()) shouldBe 0xCD7F
         compile(RJMPB, 0x80.toArg()) shouldBe 0xCD80
         compile(RJMPB, 0xFF.toArg()) shouldBe 0xCDFF
+
+        compile(RJMP, 10.toArg()) shouldBe 0xCC0A
+        compile(RJMP, (-10).toArg()) shouldBe 0xCD0A
     }
 
     @Test fun `jpc jps p8, addr16`() {

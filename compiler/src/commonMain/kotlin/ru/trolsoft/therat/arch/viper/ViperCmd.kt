@@ -5,7 +5,6 @@ import ru.trolsoft.therat.arch.*
 enum class ArgType {
     CONST,
     REG,
-    PAIR,
     LABEL_ABS,
     LABEL_REL
 }
@@ -403,6 +402,19 @@ enum class ViperCmd(
 
         override fun size(vararg args: AsmArg): Int = 2
     },
+    RJMP(ArgType.LABEL_REL) {
+        override fun compile(out: CompilerOutput, vararg args: AsmArg) {
+            checkArgsSize(1, *args)
+            val offset = checkByte(args[0], false)
+            if (offset < 0) {
+                RJMPB.compile(out, ArgNumber(-offset))
+            } else {
+                RJMPF.compile(out, *args)
+            }
+        }
+
+        override fun size(vararg args: AsmArg): Int = 2
+    },
     JPC(ArgType.CONST, ArgType.LABEL_ABS) {
         override fun compile(out: CompilerOutput, vararg args: AsmArg) =
             compilePinJmp(0xCE, out, *args)
@@ -508,7 +520,7 @@ enum class ViperCmd(
         if (addr < 0) {
             throw AsmCompileException("Wrong RJMPx direction")
         } else if (addr > 0xff) {
-            throw AsmCompileException("Offset ${addr} out of range. Use JMP instead")
+            throw AsmCompileException("Offset $addr out of range. Use JMP instead")
 
         }
         out.addByte(code)
