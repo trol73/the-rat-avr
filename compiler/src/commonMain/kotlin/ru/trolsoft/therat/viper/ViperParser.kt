@@ -3,31 +3,8 @@ package ru.trolsoft.therat.viper
 import ru.trolsoft.compiler.general.DataType
 import ru.trolsoft.compiler.general.StructUnion
 import ru.trolsoft.compiler.lexer.TokenStream
-import ru.trolsoft.compiler.parser.CompoundStmt
-import ru.trolsoft.compiler.parser.ExternProcNode
-import ru.trolsoft.compiler.parser.ExternVarNode
-import ru.trolsoft.compiler.parser.LabelNode
-import ru.trolsoft.compiler.parser.Node
-import ru.trolsoft.compiler.parser.ProcArgumentNode
-import ru.trolsoft.compiler.parser.ProcNode
-import ru.trolsoft.compiler.parser.RatParser
-import ru.trolsoft.compiler.parser.errorCharExpected
-import ru.trolsoft.compiler.parser.errorInvalidExternSyntax
-import ru.trolsoft.compiler.parser.errorRegisterExpected
-import ru.trolsoft.compiler.parser.errorUnexpectedEof
-import ru.trolsoft.compiler.parser.errorUnexpectedToken
-import ru.trolsoft.therat.lang.BlockCommentToken
-import ru.trolsoft.therat.lang.CommaToken
-import ru.trolsoft.therat.lang.DataTypeToken
-import ru.trolsoft.therat.lang.DirectiveToken
-import ru.trolsoft.therat.lang.IdentifierToken
-import ru.trolsoft.therat.lang.KeywordToken
-import ru.trolsoft.therat.lang.LabelToken
-import ru.trolsoft.therat.lang.LineCommentToken
-import ru.trolsoft.therat.lang.NewLineToken
-import ru.trolsoft.therat.lang.OperatorToken
-import ru.trolsoft.therat.lang.RegisterToken
-import ru.trolsoft.therat.lang.Scanner
+import ru.trolsoft.compiler.parser.*
+import ru.trolsoft.therat.lang.*
 
 class ViperRatParser(
     stream: TokenStream,
@@ -89,62 +66,10 @@ class ViperRatParser(
         return ViperAstNode(structures, nodes)
     }
 
-    override fun parseProcArgsDefinition(): List<ProcArgumentNode> {
-        // name: reg1, reg2, ...
-        // name: group1 | reg1, group2 | reg2, ...
-        var t = nextToken()
-        val list = mutableListOf<ProcArgumentNode>()
-        if (t.isBracket(')')) {
-            return list
-        }
-        unreadLast()
-        while (true) {
-            val name = nextIdentifier()
-            checkColon()
-            val expression = when (val next = nextToken()) {
-                is RegisterToken -> parseRegisterOrGroup(next)
-                is IdentifierToken -> parseIdentifierOrGroup(next)
-                else -> errorRegisterExpected(next)
-            }
-            val arg = ProcArgumentNode(name.location, name.name, expression)
-            list.add(arg)
-            t = nextToken()
-            if (t.isBracket(')')) {
-                break
-            }
-            if (t !is CommaToken) {
-                errorCharExpected(')', t)
-            }
-        }
-        return list
-    }
-
-    override fun parseProcResultsDefinition(): List<ProcArgumentNode> {
-        var t = nextToken()
-        val list = mutableListOf<ProcArgumentNode>()
-        if (t.isBracket(')')) {
-            return list
-        }
-        unreadLast()
-        while (true) {
-            val name = nextIdentifier()
-            checkColon()
-            val expression = when (val next = nextToken()) {
-                is RegisterToken -> parseRegisterOrGroup(next)
-                is IdentifierToken -> parseIdentifierOrGroup(next)
-                else -> errorRegisterExpected(next)
-            }
-            val arg = ProcArgumentNode(name.location, name.name, expression)
-            list.add(arg)
-            t = nextToken()
-            if (t.isBracket(')')) {
-                break
-            }
-            if (t !is CommaToken) {
-                errorCharExpected(')', t)
-            }
-        }
-        return list
+    override fun resolveArgExpression(token: Token): Node = when (token) {
+        is RegisterToken -> parseRegisterOrGroup(token)
+        is IdentifierToken -> parseIdentifierOrGroup(token)
+        else -> errorRegisterExpected(token)
     }
 
     private fun parseInline(): ProcNode {

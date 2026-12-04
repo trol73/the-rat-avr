@@ -17,8 +17,43 @@ abstract class RatParser(
     val templates = mutableMapOf<String, TemplateNode>()
 
     protected abstract fun parseDataType(t: DataTypeToken): DataType
-    protected abstract fun parseProcArgsDefinition(): List<ProcArgumentNode>
-    protected abstract fun parseProcResultsDefinition(): List<ProcArgumentNode>
+
+    /**
+     * Resolve the expression token for a procedure argument/result.
+     * Subclasses implement this to handle architecture-specific register resolution.
+     */
+    protected abstract fun resolveArgExpression(token: Token): Node
+
+    /**
+     * Common loop for parsing procedure arguments or results.
+     * Format: (name: expr, name: expr, ...)
+     */
+    protected fun parseArgOrResultList(): List<ProcArgumentNode> {
+        var t = nextToken()
+        val list = mutableListOf<ProcArgumentNode>()
+        if (t.isBracket(')')) {
+            return list
+        }
+        unreadLast()
+        while (true) {
+            val name = nextIdentifier()
+            checkColon()
+            val expression = resolveArgExpression(nextToken())
+            val arg = ProcArgumentNode(name.location, name.name, expression)
+            list.add(arg)
+            t = nextToken()
+            if (t.isBracket(')')) {
+                break
+            }
+            if (t !is CommaToken) {
+                errorCharExpected(')', t)
+            }
+        }
+        return list
+    }
+
+    protected fun parseProcArgsDefinition(): List<ProcArgumentNode> = parseArgOrResultList()
+    protected fun parseProcResultsDefinition(): List<ProcArgumentNode> = parseArgOrResultList()
 
     /**
      * Common implementation for parsing procedure declarations.

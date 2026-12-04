@@ -65,62 +65,10 @@ class I8085RatParser(
         return I8085AstNode(structures, nodes)
     }
 
-    override fun parseProcArgsDefinition(): List<ProcArgumentNode> {
-        // name: reg1, reg2, ...
-        // name: group1 | reg1, group2 | reg2, ...
-        var t = nextToken()
-        val list = mutableListOf<ProcArgumentNode>()
-        if (t.isBracket(')')) {
-            return list
-        }
-        unreadLast()
-        while (true) {
-            val name = nextIdentifier()
-            checkColon()
-            val expression = when (val next = nextToken()) {
-                is RegisterToken -> parseRegisterOrGroup(next)
-                is IdentifierToken -> parseIdentifierOrGroup(next)
-                else -> errorRegisterExpected(next)
-            }
-            val arg = ProcArgumentNode(name.location, name.name, expression)
-            list.add(arg)
-            t = nextToken()
-            if (t.isBracket(')')) {
-                break
-            }
-            if (t !is CommaToken) {
-                errorCharExpected(')', t)
-            }
-        }
-        return list
-    }
-
-    override fun parseProcResultsDefinition(): List<ProcArgumentNode> {
-        var t = nextToken()
-        val list = mutableListOf<ProcArgumentNode>()
-        if (t.isBracket(')')) {
-            return list
-        }
-        unreadLast()
-        while (true) {
-            val name = nextIdentifier()
-            checkColon()
-            val expression = when (val next = nextToken()) {
-                is RegisterToken -> parseRegisterOrGroup(next)
-                is IdentifierToken -> parseIdentifierOrGroup(next)
-                else -> errorRegisterExpected(next)
-            }
-            val arg = ProcArgumentNode(name.location, name.name, expression)
-            list.add(arg)
-            t = nextToken()
-            if (t.isBracket(')')) {
-                break
-            }
-            if (t !is CommaToken) {
-                errorCharExpected(')', t)
-            }
-        }
-        return list
+    override fun resolveArgExpression(token: Token): Node = when (token) {
+        is RegisterToken -> parseRegisterOrGroup(token)
+        is IdentifierToken -> parseIdentifierOrGroup(token)
+        else -> errorRegisterExpected(token)
     }
 
     private fun parseInline(t: KeywordToken): ProcNode {
