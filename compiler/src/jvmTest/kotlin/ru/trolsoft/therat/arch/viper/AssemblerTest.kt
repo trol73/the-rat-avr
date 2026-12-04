@@ -15,7 +15,7 @@ class ViperCompilerTest {
         compile(NOP)   shouldBe 0x00
         compile(RET)   shouldBe 0xC6
         compile(HALT)  shouldBe 0xEE
-        compile(BREAK) shouldBe 0xEF
+        compile(BRK)   shouldBe 0xEF
         compile(SEC)   shouldBe 0xF0
         compile(CLC)   shouldBe 0xF1
         compile(LPC)   shouldBe 0xF2

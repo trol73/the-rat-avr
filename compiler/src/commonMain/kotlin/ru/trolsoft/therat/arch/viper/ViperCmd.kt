@@ -231,7 +231,7 @@ enum class ViperCmd(
         override fun compile(out: CompilerOutput, vararg args: AsmArg) =
             compileSimpleCmd(0xEE, out, *args)
     },
-    BREAK {
+    BRK {
         override fun compile(out: CompilerOutput, vararg args: AsmArg) =
             compileSimpleCmd(0xEF, out, *args)
     },

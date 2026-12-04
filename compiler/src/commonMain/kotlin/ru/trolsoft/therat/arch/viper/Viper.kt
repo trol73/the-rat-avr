@@ -11,7 +11,7 @@ private val instructions = setOf(
     "jnz", "jz", "jnc", "jc", "jvs", "jvc", "jp", "jm",
     "callnz", "callz", "callnc", "callc", "callvs", "callvc", "callp", "callm",
     "incx", "decx", "incy", "decy", "incz", "decz",
-    "halt", "break", "sec", "clc", "lpc", "lpcp",
+    "halt", "brk", "sec", "clc", "lpc", "lpcp",
     "syscall"
 )
 
