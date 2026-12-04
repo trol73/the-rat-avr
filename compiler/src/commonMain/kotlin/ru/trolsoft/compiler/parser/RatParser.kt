@@ -619,9 +619,9 @@ abstract class RatParser(
     }
 
     private fun implementTemplate(template: TemplateNode, args: Map<String, Token>): MutableList<Token> {
-        val arrayArgName = args.entries.firstOrNull { (name, token) -> 
-            (token as? GroupToken)?.tokens?.firstOrNull()?.isBracket('[') == true
-        }?.key
+        val arrayArgName = args.keys.firstOrNull { name ->
+            (args[name] as? GroupToken)?.tokens?.firstOrNull()?.isBracket('[') == true
+        }
         
         return if (arrayArgName != null) {
             // Expand arrays into multiple template instantiations

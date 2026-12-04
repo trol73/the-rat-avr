@@ -18,7 +18,7 @@ class I8085RatParser(
             when (val t = stream.nextToken()) {
                 is KeywordToken -> when (t.name) {
                     "proc" -> nodes.add(parseProc(t))
-                    "inline" -> nodes.add(parseInline(t))
+                    "inline" -> nodes.add(parseInline())
                     "extern" -> nodes.add(parseExtern(t))
                     "var" -> parseVarDeclaration(nodes)
 //                    "use" -> nodes.add(parseUseBlock(t))
@@ -78,7 +78,7 @@ class I8085RatParser(
         return ExternProcNode(location, proc, offset.value)
     }
 
-    private fun parseInline(t: KeywordToken): ProcNode {
+    private fun parseInline(): ProcNode {
         if (eof()) {
             errorUnexpectedEof(stream)
         }
