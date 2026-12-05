@@ -57,6 +57,7 @@ abstract class Compiler(
     protected var currentProc: Procedure? = null
     protected var directiveOffsetNode: DirectiveNode? = null
     protected var directiveOffset: Int? = null
+    protected var outputStartOffset: Int? = null
     private var outputName: String? = null
 
     abstract fun parse(stream: TokenStream): AstNode
@@ -1073,6 +1074,16 @@ abstract class Compiler(
                 compileAssignOp(a.first, a.second, a.second.getLocation())
             }
         }
+    }
+
+    protected open fun processOrgDirective(node: DirectiveNode) {
+        val args = node.args ?: errorArgumentExpected(node)
+        if (args.size != 1) {
+            errorTooManyArgumentsInDirective(node)
+        }
+        val arg = calculateConst(args[0])
+        directiveOffset = arg
+        directiveOffsetNode = node
     }
 
 }

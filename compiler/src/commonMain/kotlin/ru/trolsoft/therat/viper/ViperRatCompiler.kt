@@ -24,7 +24,6 @@ class ViperRatCompiler(
 ) {
     private val structures = mutableMapOf<String, StructuredData>()
     private val externalAddresses = mutableMapOf<String, Int>()
-    private var outputStartOffset: Int? = null
     private var varBaseOffset: Int = 0
 
     private var ast: ViperAstNode? = null
@@ -491,14 +490,8 @@ class ViperRatCompiler(
         }
     }
 
-    private fun processOrgDirective(node: DirectiveNode) {
-        val args = node.args ?: errorArgumentExpected(node)
-        if (args.size != 1) {
-            errorTooManyArgumentsInDirective(node)
-        }
-        val arg = calculateConst(args[0])
-        directiveOffset = arg
-        directiveOffsetNode = node
+    override fun processOrgDirective(node: DirectiveNode) {
+        super.processOrgDirective(node)
 
         if (outputStartOffset == null) {
             setBinaryStartOffset(directiveOffset!!)

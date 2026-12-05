@@ -987,16 +987,6 @@ open class AvrRatCompiler(
         }
     }
 
-    private fun processOrgDirective(node: DirectiveNode) {
-        val args = node.args ?: errorArgumentExpected(node)
-        if (args.size != 1) {
-            errorTooManyArgumentsInDirective(node)
-        }
-        val arg = calculateConst(args[0])
-        directiveOffset = arg
-        directiveOffsetNode = node
-    }
-
     private fun processPadToDirective(node: DirectiveNode) {
         val args = node.args ?: errorArgumentExpected(node)
         if (args.size != 1) {

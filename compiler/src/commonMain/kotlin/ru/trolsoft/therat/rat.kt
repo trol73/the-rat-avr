@@ -54,7 +54,7 @@ val systemErrPrinter = Printer { s -> printlnStderr(s) }
 val systemConsole = ConsoleReporter(systemPrinter, systemErrPrinter, exitProcessOnFatal = true)
 
 fun compile(
-    compiler: ru.trolsoft.compiler.compiler.Compiler,
+    compiler: Compiler,
     src: String,
     console: ConsoleReporter
 ): Boolean {

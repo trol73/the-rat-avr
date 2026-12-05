@@ -7,7 +7,7 @@ private val instructions = setOf(
     "inc", "dec", "push", "pop",
     "loadi", "storei", "load", "store", "not", "in", "out",
     "ror", "lsr", "ret", "rol", "lsl",
-    "ijmp", "icall", "jmp", "call", "rjmpf", "rjmpb", "jpc", "jps",
+    "ijmp", "icall", "jmp", "call", "rjmpf", "rjmpb", "rjmp", "jpc", "jps",
     "jnz", "jz", "jnc", "jc", "jvs", "jvc", "jp", "jm",
     "callnz", "callz", "callnc", "callc", "callvs", "callvc", "callp", "callm",
     "incx", "decx", "incy", "decy", "incz", "decz",
