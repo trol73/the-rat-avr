@@ -2,11 +2,11 @@ package ru.trolsoft.therat.viper.compiler
 
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import ru.trolsoft.therat.avr.compiler.andPrint
 import kotlin.test.Test
 
 class LoopTest {
-    @Test
-    fun `loop with reg alias`() {
+    @Test fun `loop with reg alias`() {
         val r = compileCode("""
             var v: byte
             
@@ -26,5 +26,19 @@ class LoopTest {
         r[2] shouldBe "dec R5"
         r[3] shouldBe "jnz $lblStart"
         r[4] shouldBe "$lblEnd:"
+    }
+
+    @Test
+    fun `loop with if-break`() {
+        val r = compileProc("""
+            loop {
+		        if (r0 == 10) break
+	        }
+        """.trimIndent()).andPrint()
+        val lblStart = r[0].removeSuffix(":")
+
+        r[0] shouldBe "$lblStart:"
+        r[1] shouldBe "cmpi R0, 10"
+        r[2] shouldBe "jnz $lblStart"
     }
 }

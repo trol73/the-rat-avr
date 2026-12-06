@@ -151,10 +151,9 @@ class ViperRatCompiler(
         when (arg.name.name) {
             "port" -> PortArrayNode(arg.getLocation(), resolveArg(arg.index))
             else -> {
-                val name = resolvedName
                 val index = resolveArg(arg.index)
-                when (name) {
-                    is VariableNode -> resolveVariableArrayArg(name, index, arg)
+                when (resolvedName) {
+                    is VariableNode -> resolveVariableArrayArg(resolvedName, index, arg)
                     else -> arg
                 }
             }
