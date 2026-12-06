@@ -34,9 +34,10 @@ class LoopTest {
             loop {
 		        if (r0 == 10) break
 	        }
-        """.trimIndent()).andPrint()
-        val lblStart = r[0].removeSuffix(":")
+        """.trimIndent())
 
+        r shouldHaveSize 3
+        val lblStart = r[0].removeSuffix(":")
         r[0] shouldBe "$lblStart:"
         r[1] shouldBe "cmpi R0, 10"
         r[2] shouldBe "jnz $lblStart"

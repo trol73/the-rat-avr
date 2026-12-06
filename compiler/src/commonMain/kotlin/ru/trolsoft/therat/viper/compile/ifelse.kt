@@ -238,11 +238,19 @@ private fun ViperRatCompiler.compileIfRegValue(operator: Operator, left: Registe
     if (left.isR0()) {
         when (operator) {
             Operator.EQ -> {
-                compileAsmRegNum("cmpi", left, right, location)
+                if (right.value == 0) {
+                    compileAsmRegReg("and", left, left, location)
+                } else {
+                    compileAsmRegNum("cmpi", left, right, location)
+                }
                 compileAsmLabel("jz", label, location)
             }
             Operator.NOT_EQ -> {
-                compileAsmRegNum("cmpi", left, right, location)
+                if (right.value == 0) {
+                    compileAsmRegReg("and", left, left, location)
+                } else {
+                    compileAsmRegNum("cmpi", left, right, location)
+                }
                 compileAsmLabel("jnz", label, location)
             }
             Operator.GREAT_EQ -> {

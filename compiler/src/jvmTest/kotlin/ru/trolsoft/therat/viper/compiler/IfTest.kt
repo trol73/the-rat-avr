@@ -29,7 +29,7 @@ class IfTest {
         """.trimIndent())
         r shouldHaveSize 4
         val lblEnd = r[3].removeSuffix(":")
-        r[0] shouldBe "cmpi R0, 0"
+        r[0] shouldBe "and R0, R0"
         r[1] shouldBe "jnz $lblEnd"
         r[2] shouldBe "nop"
         r[3] shouldBe "$lblEnd:"
