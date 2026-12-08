@@ -12,6 +12,9 @@ import ru.trolsoft.compiler.utils.ConsoleReporter
 import ru.trolsoft.therat.arch.ArgLabel
 import ru.trolsoft.therat.arch.ArgNumberWithRadix
 import ru.trolsoft.therat.arch.AsmArg
+import ru.trolsoft.therat.arch.DeferredNumberArg
+import ru.trolsoft.therat.arch.LabelResolver
+import ru.trolsoft.therat.avr.ProgramMemNode
 import ru.trolsoft.therat.arch.viper.*
 import ru.trolsoft.therat.viper.compile.*
 
@@ -31,12 +34,23 @@ class ViperRatCompiler(
     override fun parse(stream: TokenStream): AstNode = ViperRatParser(stream, scanner).parse()
 
 
+    internal val dataBlockLabels = mutableMapOf<String, Int>()
+    private val procAddresses = mutableMapOf<String, Int>()
+
+    override fun handleProcStartHooks(proc: ProcNode, location: SourceLocation) {
+        // Track procedure start offsets so deferred label resolution can find
+        // them later (ASM generator stores labels with offset -1 and cannot resolve them)
+        updateProgramOffset()
+        procAddresses[proc.name] = currentProgramOffset
+    }
+
     override fun compile(ast: AstNode) {
         this.ast = ast as ViperAstNode
         this.structures.putAll(ast.structures)
 
         preloadProcedures(ast)
         preloadLabels(ast)
+        var pendingLabel: String? = null
         for (node in ast) {
             when (node) {
                 is ProcNode -> compileProc(node)
@@ -44,14 +58,29 @@ class ViperRatCompiler(
                 is DataArrayDeclarationNode -> processVar(node)
                 is UseNode -> processUse(node)
                 is DirectiveNode -> processDirective(node)
-                is LabelNode -> addProcLabel(node.name, node.getLocation())
-                is DataBlockNode -> compileDataBlock(node)
+                is LabelNode -> {
+                    addProcLabel(node.name, node.getLocation())
+                    pendingLabel = node.name
+                }
+                is DataBlockNode -> pendingLabel = processDataBock(pendingLabel, node)
+
                 is ExternProcNode -> compileExternProc(node)
                 is ConstValueNode -> processConst(node)
 
                 else -> TODO("unexpected node: $node")
             }
         }
+    }
+
+    private fun processDataBock(pendingLabel: String?, node: DataBlockNode): String? {
+        var pendingLabel1 = pendingLabel
+        val label = pendingLabel1
+        if (label != null) {
+            dataBlockLabels[label] = currentProgramOffset
+            pendingLabel1 = null
+        }
+        compileDataBlock(node)
+        return pendingLabel1
     }
 
 
@@ -130,10 +159,6 @@ class ViperRatCompiler(
 //                return uses[arg.name]?.reg ?: internalError()
 //            }
 
-//            getVar(arg.name) != null -> {
-//                val variable = getVar(arg.name)!!
-//                return VariableNode(arg.getLocation(), variable, getVariableAddress(variable))
-//            }
             getVar(arg.name) != null -> {
                 val variable = getVar(arg.name)!!
                 return VariableNode(arg.getLocation(), variable, variable.offset)
@@ -341,6 +366,49 @@ class ViperRatCompiler(
         compileAssembler(cmdNode, comment)
     }
 
+    internal fun compileAssignRegisterToDeferred(dest: RegisterNode, expr: Node, location: SourceLocation) {
+        val deferredArg = DeferredNumberArg(expr, this::resolveDeferredLabel)
+        addCommand(location, ViperCmd.MOVI, null, ArgReg.fromStr(dest.reg) ?: errorRegisterExpected(dest), deferredArg)
+    }
+
+    internal fun resolveDeferredLabel(arg: DeferredNumberArg, labelResolver: LabelResolver): Int {
+        val resolved = resolveDeferredLabelNode(arg.node, labelResolver)
+        if (resolved is NumberNode) {
+            return resolved.value
+        }
+        errorWrongExpression(arg.node)
+    }
+
+    internal fun resolveDeferredLabelNode(node: Node, labelResolver: LabelResolver): Node {
+        return when (node) {
+            is ProgramMemNode -> {
+                // Compiler-side offsets first: the ASM generator stores labels
+                // with offset -1 and cannot resolve them, so check the maps
+                // tracked during compilation (procs, data blocks, external procs)
+                val directOffset = procAddresses[node.label]
+                    ?: dataBlockLabels[node.label]
+                    ?: externalAddresses[node.label]
+                    ?: labelResolver.resolve(node.label)
+                    ?: run {
+                        // Try to construct local name using currentProc (if available during deferred resolution)
+                        val procName = currentProc?.name ?: return@run null
+                        labelResolver.resolve("${procName}@${node.label}")
+                    }
+                    ?: errorLabelNotFound(node)
+                NumberNode(node.getLocation(), directOffset)
+            }
+            is BinaryOperNode -> {
+                val left = resolveDeferredLabelNode(node.left, labelResolver)
+                val right = resolveDeferredLabelNode(node.right, labelResolver)
+                NumberNode(
+                    node.getLocation(),
+                    calculateConst(BinaryOperNode(node.getLocation(), node.operator, left, right))
+                )
+            }
+            else -> resolveArg(node)
+        }
+    }
+
     private fun processSaveregs(node: SaveregsNode) {
         val regs = mutableListOf<Node>()
         for (arg in node.args) {
@@ -515,6 +583,9 @@ class ViperRatCompiler(
             "RZ" -> RegisterNode(getLocation(), "R7")
             else -> internalError()
         }
+
+    internal fun isKnownLabel(name: String): Boolean =
+        externalAddresses.containsKey(name) || procs.containsKey(name) || labels.contains(name)
 
 }
 

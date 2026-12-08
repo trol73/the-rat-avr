@@ -1854,10 +1854,6 @@ private fun errorEvenValueExpected(node: DirectiveNode): Nothing {
     throw CompilerException("Even value expected", node.getLocation())
 }
 
-private fun errorLabelNotFound(node: ProgramMemNode): Nothing {
-    throw CompilerException("Label not found: ${node.label}", node.getLocation())
-}
-
 private fun errorSingleInstructionExpected(node: Node, commandsInBlock: Int): Nothing {
     throw CompilerException("Single instructions expected (but $commandsInBlock found)", node.getLocation())
 }

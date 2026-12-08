@@ -33,6 +33,7 @@ abstract class Compiler(
     private var hexGen: BinaryFileGenerator? = null
     private var binGen: BinaryFileGenerator? = null
     private var asmGen: AsmFileGenerator? = null
+    internal var currentProgramOffset: Int = 0
 
     protected var totalCommands: Int = 0
     private var lastBlockCommands: Int = 0
@@ -77,6 +78,10 @@ abstract class Compiler(
     internal fun getCycleEndLabel(): String? = cycles.peek()?.endLabel
     fun getRamSize(): Int = variableOffset
     internal open fun getVariableAddress(v: Var): Int = v.offset
+    protected fun updateProgramOffset() {
+        currentProgramOffset = totalBytes
+    }
+
 
     fun compile(filePath: String) {
         val stream = ppc.process(filePath)
@@ -1000,6 +1005,7 @@ abstract class Compiler(
             compileNode(proc.body)
             addLine()
             currentProc = null
+            updateProgramOffset()
             handleProcEndHooks(proc, location, bodyStartCommands)
         }
         checkProcArgsAfterBody(proc.args)

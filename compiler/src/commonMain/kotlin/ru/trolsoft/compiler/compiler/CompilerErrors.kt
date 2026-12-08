@@ -21,6 +21,7 @@ import ru.trolsoft.compiler.parser.UseNode
 import ru.trolsoft.compiler.parser.VariableNode
 import ru.trolsoft.compiler.utils.hexWord
 import ru.trolsoft.therat.arch.ArgLabel
+import ru.trolsoft.therat.avr.ProgramMemNode
 import ru.trolsoft.therat.avr.buildRegisterNode
 import ru.trolsoft.therat.lang.IdentifierToken
 
@@ -216,6 +217,10 @@ internal fun errorVariableNotFound(node: Node): Nothing {
 
 internal fun errorValueTooBig(node: Node): Nothing {
     throw CompilerException("Value too big: $node", node.getLocation())
+}
+
+internal fun errorLabelNotFound(node: ProgramMemNode): Nothing {
+    throw CompilerException("Label not found: ${node.label}", node.getLocation())
 }
 
 internal fun errorPairExpected(node: Node): Nothing {

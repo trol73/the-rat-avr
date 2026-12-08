@@ -323,4 +323,56 @@ class ViperCompilerTest {
         r shouldHaveSize 1
         r.first() shouldBe "loadi R0, 0x3"
     }
+
+    @Test fun `RX = str`() {
+        val r = compileCode("""
+            proc main() {
+                RX = my_str
+            }
+            
+            my_str: byte[] { "Str" }
+        """.trimIndent()).andPrint()
+
+        r shouldHaveSize 6
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 4"
+        r[2] shouldBe "my_str:"
+        r[3] shouldBe ".db 83"
+        r[4] shouldBe ".db 116"
+        r[5] shouldBe ".db 114"
+    }
+
+    @Test fun `RX = proc`() {
+        val r = compileCode("""
+            proc main() {
+                RX = my_proc
+            }
+            
+            proc my_proc() {
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 3
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 4"
+        r[2] shouldBe "my_proc:"
+    }
+
+    @Test fun `RX = proc2`() {
+        val r = compileCode("""
+            proc main() {
+                RX = my_proc
+                nop
+            }
+            
+            proc my_proc() {
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 4
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 5"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "my_proc:"
+    }
 }

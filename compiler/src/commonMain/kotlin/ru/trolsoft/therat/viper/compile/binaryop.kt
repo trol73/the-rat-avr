@@ -1,26 +1,10 @@
 package ru.trolsoft.therat.viper.compile
 
-import ru.trolsoft.compiler.compiler.CompilerException
-import ru.trolsoft.compiler.compiler.errorAddressOutOfRange
-import ru.trolsoft.compiler.compiler.errorLimitedValueExpected
-import ru.trolsoft.compiler.compiler.errorUnsupportedOperation
-import ru.trolsoft.compiler.compiler.errorValueTooBig
-import ru.trolsoft.compiler.compiler.errorWrongExpression
-import ru.trolsoft.compiler.compiler.internalError
+import ru.trolsoft.compiler.compiler.*
 import ru.trolsoft.compiler.general.DataType
 import ru.trolsoft.compiler.lexer.SourceLocation
-import ru.trolsoft.compiler.parser.BinaryOperNode
-import ru.trolsoft.compiler.parser.MemArrayNode
-import ru.trolsoft.compiler.parser.Node
-import ru.trolsoft.compiler.parser.NumberNode
-import ru.trolsoft.compiler.parser.Operator
-import ru.trolsoft.compiler.parser.PortArrayNode
-import ru.trolsoft.compiler.parser.PrefixOperNode
-import ru.trolsoft.compiler.parser.RegisterNode
-import ru.trolsoft.compiler.parser.SuffixOperNode
-import ru.trolsoft.compiler.parser.VariableNode
-import ru.trolsoft.compiler.parser.errorNumberExpected
-import ru.trolsoft.compiler.parser.RegisterPairNode
+import ru.trolsoft.compiler.parser.*
+import ru.trolsoft.therat.avr.ProgramMemNode
 import ru.trolsoft.therat.viper.ViperRatCompiler
 import ru.trolsoft.therat.viper.errorUnsupportedMemoryLoadIndex
 import ru.trolsoft.therat.viper.errorUnsupportedMemoryStoreIndex
@@ -83,16 +67,6 @@ fun ViperRatCompiler.compileAssignMemTo(memDest: MemArrayNode, src: Node, loc: S
             }
         }
 
-        isRegWithOptionalIncOrDec(src) && isRegWithOptionalIncOrDec(memDest.index, "HL") ->
-            compileWithPrefixOrSuffix(memDest.index, loc) {
-                compileWithPrefixOrSuffix(src, loc) { reg: Node ->
-                    if (reg is RegisterNode) {
-                        compileAsmRegReg("mov", RegisterNode(memDest.getLocation(), "M"), reg, loc)
-                    } else {
-                        internalError()
-                    }
-                }
-            }
         isRegWithOptionalIncOrDec(src) -> {
             val innerPair = when (val rawIdx = resolveArg(memDest.index)) {
                 is RegisterPairNode -> rawIdx
@@ -256,23 +230,9 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
 //                    compileAsmNum("lda", index, loc)
 //                }
 //
-//                isRegWithOptionalIncOrDec(index, "HL") -> {
-//                    compileWithPrefixOrSuffix(index, loc) {
-//                        compileAsmRegReg("mov", reg, RegisterNode(src.getLocation(), "M"), loc)
-//                    }
-//                }
-//                (isRegWithOptionalIncOrDec(index, "BC") || isRegWithOptionalIncOrDec(index, "DE")) -> {
-//                    compileWithPrefixOrSuffix(index, loc) { pair ->
-//                        compileAsmPair("ldax", pair as RegisterPairNode, loc)
-//                    }
-//                }
 //                else -> errorWrongExpression(reg)
 //            }
 //        }
-//        src is MemArrayNode && isRegWithOptionalIncOrDec(src.index, "HL") ->
-//            compileWithPrefixOrSuffix(src.index, loc) {
-//                compileAsmRegReg("mov", reg, RegisterNode(src.getLocation(), "M"), loc)
-//            }
 
 //        src is SuffixOperNode && (src.operator == Operator.INC || src.operator == Operator.DEC) -> {
 //            compileAssignRegisterTo(reg, resolveArg(src.expression), loc)
@@ -350,16 +310,21 @@ fun ViperRatCompiler.compileAssignPairTo(dest: RegisterPairNode, right: Node, lo
             compileAssignRegisterTo(dest.highReg(), high, loc)
             compileAssignRegisterTo(dest.lowReg(), low, loc)
         }
-//        src is IdentifierNode -> compileAsmPairLabel("lxi", dest, src, loc)
-//        src is BinaryOperNode -> compileAssignRegistersToBinaryOp(dest, src, loc)
-//        dest.isSP() && src.isHL() -> compileAsm("sphl", loc)
-//        dest.isHL() && src is MemArrayNode && src.index is NumberNode -> {
-//            compileAsmNum("lhld", src.index, loc)
-//        }
-//        src is RegisterPairNode && src.pair == dest.pair -> {
-//            // игнорируем, это может быть аргумент функции, выполняющий роль комментария
-//        }
-//        src is RegisterNode -> errorPairExpectedButRegisterFound(src)
+        is IdentifierNode -> {
+            val name = src.name
+            if (isKnownLabel(name)) {
+                // Deferred resolution: create ProgramMemNode and split into high/low bytes
+                val labelNode = ProgramMemNode(loc, name)
+                val lowNode = BinaryOperNode(loc, Operator.AND, labelNode, NumberNode(loc, 0xff))
+                val highNode = BinaryOperNode(loc, Operator.SHR, labelNode, NumberNode(loc, 8))
+
+                compileAssignRegisterToDeferred(dest.highReg(), highNode, loc)
+                compileAssignRegisterToDeferred(dest.lowReg(), lowNode, loc)
+            } else {
+                errorUndefinedIdentifier(src)
+            }
+        }
+
         is VariableNode if (src.variable.arraySize != null) -> {
             val addr = src.variable.offset
             val high = NumberNode(loc, addr shr 8 and 0xff, 16)
@@ -475,13 +440,7 @@ fun ViperRatCompiler.compilePlusMinusAssignOp(left: Node, right: Node, loc: Sour
             }
 
             is MemArrayNode -> {
-                if (isRegWithOptionalIncOrDec(right.index, "HL")) {
-                    compileWithPrefixOrSuffix(right.index, loc) {
-                        compilePlusMinusAssignOp(left, RegisterNode(right.getLocation(), "M"), loc, minus)
-                    }
-                } else {
-                    errorWrongExpression(right)
-                }
+                errorWrongExpression(right)
             }
 
             else -> {
@@ -570,10 +529,6 @@ fun ViperRatCompiler.compileShiftAssignOp(binop: BinaryOperNode) {
                 else -> internalError()
             }
         }
-//    } else if (left.isHL() && binop.operator == Operator.SHL_ASSIGN) {
-//        for (i in 1..right.value) {
-//            compileAsmPair("dad", RegisterPairNode(left.getLocation(), "HL"), binop.getLocation())
-//        }
     } else {
         errorWrongExpression(binop)
     }
