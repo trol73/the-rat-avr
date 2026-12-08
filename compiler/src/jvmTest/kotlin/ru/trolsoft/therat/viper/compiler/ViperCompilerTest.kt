@@ -331,7 +331,7 @@ class ViperCompilerTest {
             }
             
             my_str: byte[] { "Str" }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
 
         r shouldHaveSize 6
         r[0] shouldBe "movi R3, 0"
