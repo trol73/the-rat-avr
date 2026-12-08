@@ -21,7 +21,7 @@ class ListingGeneratorTest {
     fun `add byte creates listing record`() {
         createGenerator().apply {
             addByte(0x42, dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 1
@@ -33,7 +33,7 @@ class ListingGeneratorTest {
     fun `add word creates listing record`() {
         createGenerator().apply {
             addWord(0x1234, dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 1
@@ -44,8 +44,8 @@ class ListingGeneratorTest {
     @Test
     fun `add dword creates listing record`() {
         createGenerator().apply {
-            addDword(0x12345678.toInt(), dummyLocation)
-            done()
+            addDword(0x12345678, dummyLocation)
+            build()
         }
 
         listing shouldHaveSize 1
@@ -57,7 +57,7 @@ class ListingGeneratorTest {
     fun `add command creates listing entry`() {
         createGenerator().apply {
             addCommand(dummyLocation, TestAsmCmd(), ArgNumber(10))
-            done()
+            build()
         }
 
         listing shouldHaveSize 1
@@ -68,7 +68,7 @@ class ListingGeneratorTest {
     fun `add label creates label record`() {
         createGenerator().apply {
             addLabel("myLabel", dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 1
@@ -81,7 +81,7 @@ class ListingGeneratorTest {
         createGenerator().apply {
             addByte(0x01, dummyLocation)
             addByte(0x02, dummyLocation)
-            done()
+            build()
         }
 
         listing[0].offset shouldBe 0
@@ -95,7 +95,7 @@ class ListingGeneratorTest {
         createGenerator().apply {
             addWord(0x1234, dummyLocation)
             addWord(0x5678, dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 2
@@ -108,9 +108,9 @@ class ListingGeneratorTest {
     @Test
     fun `offset increments after dword`() {
         createGenerator().apply {
-            addDword(0x12345678.toInt(), dummyLocation)
+            addDword(0x12345678, dummyLocation)
             addDword(0x9ABCDEF0.toInt(), dummyLocation)
-            done()
+            build()
         }
 
         listing[0].offset shouldBe 0
@@ -125,7 +125,7 @@ class ListingGeneratorTest {
             addByte(0x01, dummyLocation)
             org(100)
             addByte(0x02, dummyLocation)
-            done()
+            build()
         }
 
         listing[0].offset shouldBe 0
@@ -139,7 +139,7 @@ class ListingGeneratorTest {
             addByte(0x01, dummyLocation)
             addByte(0x02, dummyLocation)
             endProc("myProc", dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 2
@@ -155,7 +155,7 @@ class ListingGeneratorTest {
             startProc("proc1", dummyLocation)
             addByte(0x01, dummyLocation)
             endProc("proc2", dummyLocation) // Different name
-            done()
+            build()
         }
         // Should not crash, but size tracking is lost
         listing shouldHaveSize 1
@@ -167,7 +167,7 @@ class ListingGeneratorTest {
     fun `probe labels are skipped`() {
         createGenerator().apply {
             addLabel("?probe_test", dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 0
@@ -179,7 +179,7 @@ class ListingGeneratorTest {
             addLabel("label1", dummyLocation)
             addLabel("label2", dummyLocation)
             addLabel("label3", dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 3
@@ -199,7 +199,7 @@ class ListingGeneratorTest {
 
         createGenerator().apply {
             addByte(deferred, dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 1
@@ -217,7 +217,7 @@ class ListingGeneratorTest {
 
         createGenerator().apply {
             addWord(deferred, dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 1
@@ -234,7 +234,7 @@ class ListingGeneratorTest {
         )
         createGenerator().apply {
             addDword(deferred, dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 1
@@ -247,7 +247,7 @@ class ListingGeneratorTest {
             addByte(0x01, dummyLocation)
             addLabel("test", dummyLocation)
             addByte(0x02, dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 3
@@ -257,7 +257,7 @@ class ListingGeneratorTest {
     fun `done with command and args`() {
         createGenerator().apply {
             addCommand(dummyLocation, TestAsmCmd(), ArgNumber(42))
-            done()
+            build()
         }
 
         listing shouldHaveSize 1
@@ -308,7 +308,7 @@ class ListingGeneratorTest {
             for (i in 0 until 10) {
                 addByte(i, dummyLocation)
             }
-            done()
+            build()
         }
 
 
@@ -326,7 +326,7 @@ class ListingGeneratorTest {
             addByte(0x02, dummyLocation)
             addLabel("end", dummyLocation)
 
-            done()
+            build()
         }
 
         listing shouldHaveSize 5
@@ -349,7 +349,7 @@ class ListingGeneratorTest {
             addByte(0x03, dummyLocation)
             endProc("dataProc", dummyLocation)
 
-            done()
+            build()
         }
 
         listing shouldHaveSize 3
@@ -366,11 +366,10 @@ class ListingGeneratorTest {
         createGenerator().apply {
             startProc("emptyProc", dummyLocation)
             endProc("emptyProc", dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 0
-//        listing[0].asmCode shouldBe "emptyProc: ; 0 bytes"
     }
 
     @Test
@@ -378,7 +377,7 @@ class ListingGeneratorTest {
         val loc = SourceLocation("file.asm", 10, 5)
         createGenerator().apply {
             addCommand(loc, TestAsmCmd(), ArgNumber(100))
-            done()
+            build()
         }
 
         listing shouldHaveSize 1
@@ -388,7 +387,7 @@ class ListingGeneratorTest {
     fun `byte value 0x00`() {
         createGenerator().apply {
             addByte(0x00, dummyLocation)
-            done()
+            build()
         }
 
         listing[0].asmCode shouldBe ".db 0x00"
@@ -398,7 +397,7 @@ class ListingGeneratorTest {
     fun `byte value 0xFF`() {
         createGenerator().apply {
             addByte(0xFF, dummyLocation)
-            done()
+            build()
         }
 
         listing[0].asmCode shouldBe ".db 0xFF"
@@ -408,7 +407,7 @@ class ListingGeneratorTest {
     fun `word value 0x0000`() {
         createGenerator().apply {
             addWord(0x0000, dummyLocation)
-            done()
+            build()
         }
         listing shouldHaveSize 1
         listing[0].asmCode shouldBe ".dw 0x0000"
@@ -418,7 +417,7 @@ class ListingGeneratorTest {
     fun `word value 0xFFFF`() {
         createGenerator().apply {
             addWord(0xFFFF, dummyLocation)
-            done()
+            build()
         }
 
         listing shouldHaveSize 1
@@ -429,7 +428,7 @@ class ListingGeneratorTest {
     fun `dword value 0x00000000`() {
         createGenerator().apply {
             addDword(0x00000000, dummyLocation)
-            done()
+            build()
         }
 
         listing[0].asmCode shouldBe ".dd 0x00000000"
@@ -439,7 +438,7 @@ class ListingGeneratorTest {
     fun `dword value 0xFFFFFFFF`() {
         createGenerator().apply {
             addDword(-1, dummyLocation)
-            done()
+            build()
         }
 
         listing[0].asmCode shouldBe ".dd 0xFFFFFFFF"
@@ -457,7 +456,7 @@ class ListingGeneratorTest {
             addByte(0x03, dummyLocation)
             endProc("proc2", dummyLocation)
 
-            done()
+            build()
         }
 
         listing shouldHaveSize 3
@@ -469,7 +468,7 @@ class ListingGeneratorTest {
             org(50)
             addByte(0x01, dummyLocation)
             addByte(0x02, dummyLocation)
-            done()
+            build()
         }
         listing shouldHaveSize 2
         listing[0].offset shouldBe 50
@@ -477,7 +476,6 @@ class ListingGeneratorTest {
     }
 }
 
-// Test command for listing tests
 private class TestAsmCmd : AsmCmd {
     override fun size(vararg args: AsmArg): Int = 1
     override fun compile(out: CompilerOutput, vararg args: AsmArg) {

@@ -4,7 +4,7 @@ import io.kotest.matchers.shouldBe
 import ru.trolsoft.compiler.generator.ListingRec
 import kotlin.test.Test
 
-class ListingTest {
+class AvrListingTest {
     @Test
     fun `simple listing`() {
         val list = compile(

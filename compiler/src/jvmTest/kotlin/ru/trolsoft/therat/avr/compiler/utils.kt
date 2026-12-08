@@ -81,6 +81,7 @@ fun compileCode(
     } else {
         compiler.saveAsm(out)
     }
+    compiler.makeListing()
     val lines = out.readString().split("\n")
     val res = mutableListOf<String>()
     for (s in lines) {

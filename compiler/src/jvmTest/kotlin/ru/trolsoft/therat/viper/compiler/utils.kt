@@ -3,6 +3,7 @@ package ru.trolsoft.therat.viper.compiler
 import kotlinx.io.Buffer
 import kotlinx.io.readString
 import ru.trolsoft.compiler.generator.Endian
+import ru.trolsoft.compiler.generator.ListingRec
 import ru.trolsoft.compiler.lexer.FileLoader
 import ru.trolsoft.compiler.lexer.TokenStream
 import ru.trolsoft.compiler.utils.ConsoleReporter
@@ -17,14 +18,21 @@ private class TestFileLoaderStub(private val text: String) : FileLoader {
     }
 }
 
-fun compileCode(code: String): List<String> {
+fun compileCode(code: String, listing: MutableList<ListingRec>? = null): List<String> {
     val loader = TestFileLoaderStub(code)
     val console = ConsoleReporter({ }, { })
     val out = Buffer()
     ViperRatCompiler("", console, loader).apply {
         addAsmGenerator()
+        addBinaryGenerator(Endian.BIG, 0, 0)
+        if (listing != null) {
+            addAsmListingGenerator {
+                listing.add(it)
+            }
+        }
         compile("file.viper")
         saveAsm(out)
+        makeListing()
     }
 
     val lines = out.readString().split("\n")

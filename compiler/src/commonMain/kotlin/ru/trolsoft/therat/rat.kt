@@ -364,6 +364,7 @@ private fun compileAvr(
         compiler.saveMap("$mapBasePath.map")
         printSizeInfo(console, compiler)
     }
+    compiler.makeListing()
     return true
 }
 
@@ -419,6 +420,7 @@ fun compileIntel808x(
             compiler.saveBinary(outPath)
         }
     }
+    compiler.makeListing()
 }
 
 fun compileViper(
@@ -456,6 +458,7 @@ fun compileViper(
             compiler.saveBinary(outPath)
         }
     }
+    compiler.makeListing()
     printSizeInfo(console, compiler)
 }
 

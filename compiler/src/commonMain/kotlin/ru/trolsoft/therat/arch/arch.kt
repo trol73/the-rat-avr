@@ -42,13 +42,12 @@ class ArgLabel(
     val resolver: (currentOffset: Int, labelOffset: Int) -> Int,
     var resolved: Int? = null
 ) : AsmArg {
-    override fun toString(): String {
-        return if (name == localName || (localName.endsWith(name) && name.startsWith(localName.removeSuffix(name)))) {
+    override fun toString(): String =
+        if (name == localName || (localName.endsWith(name) && name.startsWith(localName.removeSuffix(name)))) {
             name
         } else {
             "$localName ; $name"
         }
-    }
 }
 
 class DeferredNumberArg(

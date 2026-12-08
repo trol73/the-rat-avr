@@ -13,17 +13,17 @@ class ListingRec(
     override fun toString() =
         "${location.fileName}:${location.line}\t${hexDword(offset)}: ${if (dump == null || dump.isEmpty()) "" else hexDumpStr(9)}$asmCode"
 
-    fun hexDumpStr(len: Int): String {
+    fun hexDumpStr(width: Int): String {
         if (dump == null) {
-            return SPACES[len]
+            return SPACES[width]
         }
-        val sb = StringBuilder()
-        for (b in dump) {
-            sb.append(hexByte(b.toInt()))
-            sb.append(' ')
-        }
-        sb.append(SPACES[len-dump.size*3])
-        return sb.toString()
+        return StringBuilder().apply {
+            for (b in dump) {
+                append(hexByte(b.toInt()))
+                append(' ')
+            }
+            append(SPACES[width-dump.size*3])
+        }.toString()
     }
 
     companion object {

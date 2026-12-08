@@ -33,6 +33,7 @@ abstract class Compiler(
     private var hexGen: BinaryFileGenerator? = null
     private var binGen: BinaryFileGenerator? = null
     private var asmGen: AsmFileGenerator? = null
+    private var listingGen: ListingGenerator? = null
     internal var currentProgramOffset: Int = 0
 
     protected var totalCommands: Int = 0
@@ -117,6 +118,7 @@ abstract class Compiler(
         if (handler != null) {
             val gen = ListingGenerator(if (binGen != null) binGen else hexGen, handler)
             addGenerator(gen)
+            listingGen = gen
         }
     }
 
@@ -157,6 +159,7 @@ abstract class Compiler(
             hexGen?.saveMapFile(path)
         }
     }
+    fun makeListing() = listingGen?.build()
 
     fun getOutputSize(): Int {
         val bg = binGen

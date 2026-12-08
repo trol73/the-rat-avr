@@ -171,7 +171,9 @@ open class ListingGenerator(
         }
     }
 
-    override fun done() {
+    override fun done() {}
+
+    fun build() {
         for (itm in listing) {
             when {
                 itm.rec != null -> {
