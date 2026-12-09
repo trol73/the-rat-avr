@@ -375,4 +375,86 @@ class ViperCompilerTest {
         r[2] shouldBe "nop"
         r[3] shouldBe "my_proc:"
     }
+
+    @Test fun `R = sizeof(proc) simple data`() {
+        val r = compileCode("""
+            proc main() {
+                r1 = sizeof(my_str)
+            }
+            
+            proc my_str() {
+                byte[] { "Str" }
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 5
+        r[0] shouldBe "movi R1, 3"
+        r[1] shouldBe "my_str:"
+        r[2] shouldBe ".db 83"
+        r[3] shouldBe ".db 116"
+        r[4] shouldBe ".db 114"
+    }
+
+    @Test fun `R = sizeof(proc) simple code`() {
+        val r = compileCode("""
+            proc main() {
+                r1 = sizeof(my_proc)
+            }
+            
+            proc my_proc() {
+                nop
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 3
+        r[0] shouldBe "movi R1, 1"
+        r[1] shouldBe "my_proc:"
+        r[2] shouldBe "nop"
+    }
+
+    @Test fun `R = sizeof(proc) multiple data`() {
+        val r = compileCode("""
+            proc main() {
+                r1 = sizeof(my_str)
+            }
+            
+            proc my_str() {
+                byte[] { "Str" }
+                byte[] { "Next" }
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 9
+        r[0] shouldBe "movi R1, 7"
+        r[1] shouldBe "my_str:"
+        r[2] shouldBe ".db 83"
+        r[3] shouldBe ".db 116"
+        r[4] shouldBe ".db 114"
+        r[5] shouldBe ".db 78"
+        r[6] shouldBe ".db 101"
+        r[7] shouldBe ".db 120"
+        r[8] shouldBe ".db 116"
+    }
+
+    @Test fun `R = sizeof(proc) code and data`() {
+        val r = compileCode("""
+            proc main() {
+                r1 = sizeof(my_proc)
+            }
+            
+            proc my_proc() {
+                nop
+                byte[] { "Str" }
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 6
+        r[0] shouldBe "movi R1, 4"
+        r[1] shouldBe "my_proc:"
+        r[2] shouldBe "nop"
+        r[3] shouldBe ".db 83"
+        r[4] shouldBe ".db 116"
+        r[5] shouldBe ".db 114"
+
+    }
 }

@@ -205,6 +205,10 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
                 errorUnsupportedOperation(src)
             }
         }
+        src is FunctionCallNode && src.isSizeOf() -> {
+            // sizeof(proc) is resolved after the procedure is compiled
+            compileAssignRegisterToDeferred(dest, src, loc)
+        }
         src is BinaryOperNode -> {
             compileAssignRegistersToBinaryOp(dest, src, loc)
         }

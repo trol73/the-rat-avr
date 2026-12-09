@@ -36,11 +36,22 @@ class ViperRatCompiler(
     internal val dataBlockLabels = mutableMapOf<String, Int>()
     private val procAddresses = mutableMapOf<String, Int>()
 
+    // Total emitted size (code + data) of each compiled procedure, for sizeof(proc)
+    internal val procSizes = mutableMapOf<String, Int>()
+    private var procStartBytes = 0
+    private var procDataBytes = 0
+
     override fun handleProcStartHooks(proc: ProcNode, location: SourceLocation) {
         // Track procedure start offsets so deferred label resolution can find
         // them later (ASM generator stores labels with offset -1 and cannot resolve them)
         updateProgramOffset()
         procAddresses[proc.name] = currentProgramOffset
+        procStartBytes = totalBytes
+        procDataBytes = 0
+    }
+
+    override fun handleProcEndHooks(proc: ProcNode, location: SourceLocation, bodyStartCommands: Int) {
+        procSizes[proc.name] = (totalBytes - procStartBytes) + procDataBytes
     }
 
     override fun compile(ast: AstNode) {
@@ -378,8 +389,26 @@ class ViperRatCompiler(
         errorWrongExpression(arg.node)
     }
 
+    private fun procSizeOfCallArg(node: FunctionCallNode): String {
+        val arg = node.args.firstOrNull()
+        if (arg !is CallArgumentNode) {
+            errorWrongExpression(node)
+        }
+        val resolved = resolveArg(arg.expr)
+        if (resolved is IdentifierNode) {
+            return resolved.name
+        }
+        errorWrongExpression(node)
+    }
+
     internal fun resolveDeferredLabelNode(node: Node, labelResolver: LabelResolver): Node {
         return when (node) {
+            is FunctionCallNode if (node.isSizeOf()) -> {
+                // sizeof(proc): the size is tracked during compilation of the procedure
+                val procName = procSizeOfCallArg(node)
+                val size = procSizes[procName] ?: errorProcedureSizeNotFound(procName, node)
+                NumberNode(node.getLocation(), size)
+            }
             is ProgramMemNode -> {
                 // Compiler-side offsets first: the ASM generator stores labels
                 // with offset -1 and cannot resolve them, so check the maps
@@ -454,8 +483,13 @@ class ViperRatCompiler(
             DataType.BYTE, DataType.WORD, DataType.DWORD -> compilePrimitiveDataBlock(node)
             else -> errorWrongDataType(node)
         }
+        if (currentProc != null) {
+            procDataBytes += size
+        }
         return size
     }
+
+    internal fun findProcNode(name: String): ProcNode? = procs[name]
 
     private fun compilePrimitiveDataBlock(node: DataBlockNode): Int {
         var bytes = 0
