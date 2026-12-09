@@ -3,7 +3,7 @@ package ru.trolsoft.therat.avr.compiler
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.compiler.compiler.CompilerException
 
 class AvrBinaryOpTest {

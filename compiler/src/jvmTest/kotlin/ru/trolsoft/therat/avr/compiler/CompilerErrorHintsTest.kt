@@ -3,7 +3,7 @@ package ru.trolsoft.therat.avr.compiler
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.compiler.compiler.CompilerException
 
 

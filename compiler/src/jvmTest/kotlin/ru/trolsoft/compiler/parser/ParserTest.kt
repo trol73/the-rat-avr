@@ -6,7 +6,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeTypeOf
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.compiler.lexer.TokenStream
 import ru.trolsoft.therat.avr.compiler.TestFileLoaderStub
 import ru.trolsoft.therat.lang.IdentifierToken

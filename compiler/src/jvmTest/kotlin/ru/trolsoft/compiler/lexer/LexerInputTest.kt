@@ -2,7 +2,7 @@ package ru.trolsoft.compiler.lexer
 
 import io.kotest.matchers.shouldBe
 import kotlinx.io.Buffer
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 
 class LexerInputTest {
 

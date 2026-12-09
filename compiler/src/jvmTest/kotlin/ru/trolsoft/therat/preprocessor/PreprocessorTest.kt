@@ -7,7 +7,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.io.Buffer
 import kotlinx.io.IOException
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.compiler.lexer.FileLoader
 import ru.trolsoft.compiler.lexer.TokenStream
 import ru.trolsoft.compiler.utils.ConsoleReporter

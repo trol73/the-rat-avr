@@ -2,7 +2,7 @@ package ru.trolsoft.compiler.compiler
 
 import io.kotest.matchers.shouldBe
 import kotlinx.io.Buffer
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.compiler.lexer.SourceLocation
 import ru.trolsoft.compiler.lexer.TokenStream
 import ru.trolsoft.compiler.parser.*
@@ -10,7 +10,7 @@ import ru.trolsoft.compiler.utils.ConsoleReporter
 import ru.trolsoft.therat.lang.Scanner
 
 
-class CompileExpressionTest {
+class CompilerExpressionTest {
     private fun calcExpr(expr: String): Int {
         val buf = Buffer().apply { write(expr.toByteArray()) }
         val scanner = Scanner()

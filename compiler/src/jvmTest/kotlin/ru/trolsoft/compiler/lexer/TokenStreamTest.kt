@@ -2,7 +2,7 @@ package ru.trolsoft.compiler.lexer
 
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.therat.lang.*
 
 class TokenStreamTest {

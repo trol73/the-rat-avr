@@ -1,7 +1,7 @@
 package ru.trolsoft.therat.arch.avr
 
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.therat.arch.ArgNumber
 import ru.trolsoft.therat.arch.AsmArg
 import ru.trolsoft.therat.arch.avr.ArgReg.*

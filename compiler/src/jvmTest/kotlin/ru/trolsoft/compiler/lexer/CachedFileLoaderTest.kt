@@ -2,7 +2,7 @@ package ru.trolsoft.compiler.lexer
 
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import ru.trolsoft.therat.avr.AvrScanner

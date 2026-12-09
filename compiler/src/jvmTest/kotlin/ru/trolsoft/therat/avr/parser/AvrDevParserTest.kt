@@ -5,7 +5,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.compiler.lexer.FileLoader
 import ru.trolsoft.compiler.lexer.TokenStream
 import ru.trolsoft.therat.arch.avr.parseAvrDeviceDefinitionFile

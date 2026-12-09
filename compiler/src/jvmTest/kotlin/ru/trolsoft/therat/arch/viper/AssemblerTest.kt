@@ -1,7 +1,7 @@
 package ru.trolsoft.therat.arch.viper
 
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.compiler.generator.BinaryOutput
 import ru.trolsoft.compiler.generator.Endian
 import ru.trolsoft.therat.arch.ArgNumber

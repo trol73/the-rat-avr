@@ -21,7 +21,7 @@ import ru.trolsoft.therat.preprocessor.Preprocessor
 
 abstract class Compiler(
     protected val scanner: Scanner,
-    private var encodingsPath: String,
+    private val encodingsPath: String,
     private val console: ConsoleReporter,
     loader: FileLoader? = null,
     private val warningListener: ((String) -> Unit)? = null
@@ -514,7 +514,7 @@ abstract class Compiler(
     }
 
 
-    fun simplifyBinaryOp(node: BinaryOperNode): Node {
+    internal fun simplifyBinaryOp(node: BinaryOperNode): Node {
         val left = resolveArg(node.left)
         val right = resolveArg(node.right)
         if (left is BinaryOperNode && right is NumberNode && left.operator != Operator.ARROW_RIGHT) {

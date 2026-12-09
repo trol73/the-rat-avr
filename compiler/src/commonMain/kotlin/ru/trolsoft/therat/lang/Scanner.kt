@@ -27,6 +27,7 @@ open class Scanner {
         val result = mutableListOf<Token>()
         val input = LexerInput(stream, fileName)
         firstTokenInLine = true
+        assemblerLine = false
         var token: Token?
         while (true) {
             token = nextToken(input)

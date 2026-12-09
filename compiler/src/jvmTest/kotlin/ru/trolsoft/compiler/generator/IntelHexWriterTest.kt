@@ -3,7 +3,7 @@ package ru.trolsoft.compiler.generator
 import io.kotest.matchers.shouldBe
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 
 class IntelHexWriterTest {
 

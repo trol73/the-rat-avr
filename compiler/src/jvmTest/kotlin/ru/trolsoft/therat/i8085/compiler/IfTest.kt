@@ -2,7 +2,7 @@ package ru.trolsoft.therat.i8085.compiler
 
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 
 class IfTest {
     @Test

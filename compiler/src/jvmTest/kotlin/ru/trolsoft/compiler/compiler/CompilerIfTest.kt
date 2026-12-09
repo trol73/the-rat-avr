@@ -2,7 +2,7 @@ package ru.trolsoft.compiler.compiler
 
 import io.kotest.matchers.shouldBe
 import kotlinx.io.Buffer
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.therat.lang.Scanner
 import ru.trolsoft.compiler.lexer.TokenStream
 import ru.trolsoft.compiler.parser.*

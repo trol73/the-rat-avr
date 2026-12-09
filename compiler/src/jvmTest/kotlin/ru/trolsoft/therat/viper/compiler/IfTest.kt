@@ -2,8 +2,7 @@ package ru.trolsoft.therat.viper.compiler
 
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Test
-import ru.trolsoft.therat.avr.compiler.andPrint
+import kotlin.test.Test
 
 class IfTest {
 

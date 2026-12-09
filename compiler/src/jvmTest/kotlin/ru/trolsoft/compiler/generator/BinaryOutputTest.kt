@@ -4,7 +4,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 
 class BinaryOutputTest {
 

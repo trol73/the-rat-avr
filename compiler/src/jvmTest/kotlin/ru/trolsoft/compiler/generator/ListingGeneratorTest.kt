@@ -2,7 +2,7 @@ package ru.trolsoft.compiler.generator
 
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import ru.trolsoft.compiler.lexer.SourceLocation
 import ru.trolsoft.therat.arch.*
 import ru.trolsoft.compiler.parser.Node

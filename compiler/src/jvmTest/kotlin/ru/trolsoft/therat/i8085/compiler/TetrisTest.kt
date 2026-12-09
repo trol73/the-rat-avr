@@ -737,7 +737,7 @@ class TetrisTest {
 //    }
 
 
-    @Test fun testDecomiled() {
+    @Test fun testDecompiled() {
         val code = """
             extern proc biosReadKeyboard() absolute 0xF803
             extern proc biosPrintChar(chr: C) absolute 0xF809
