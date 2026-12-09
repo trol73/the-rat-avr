@@ -246,7 +246,7 @@ enum class ViperCmd(
         override fun compile(out: CompilerOutput, vararg args: AsmArg) =
             compileSimpleCmd(0xF2, out, *args)
     },
-    LPCP {
+    CPB {
         override fun compile(out: CompilerOutput, vararg args: AsmArg) =
             compileSimpleCmd(0xF3, out, *args)
     },

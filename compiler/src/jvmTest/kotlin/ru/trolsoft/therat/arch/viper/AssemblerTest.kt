@@ -19,7 +19,7 @@ class ViperCompilerTest {
         compile(SEC)   shouldBe 0xF0
         compile(CLC)   shouldBe 0xF1
         compile(LPC)   shouldBe 0xF2
-        compile(LPCP)  shouldBe 0xF3
+        compile(CPB)   shouldBe 0xF3
         compile(IJMP)  shouldBe 0xC8
         compile(ICALL) shouldBe 0xC9
     }

@@ -209,6 +209,10 @@ internal fun errorUnknownLabel(name: String, loc: SourceLocation): Nothing {
     throw CompilerException("Unknown label: $name", loc)
 }
 
+fun errorProcedureSizeNotFound(name: String, node: Node): Nothing {
+    throw CompilerException("Procedure size is not available: $name", node.getLocation())
+}
+
 internal fun errorVariableNotFound(node: Node): Nothing {
     throw CompilerException("Variable not found: $node", node.getLocation())
 }
