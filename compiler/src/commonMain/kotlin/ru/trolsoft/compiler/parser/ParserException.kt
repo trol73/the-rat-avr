@@ -16,7 +16,7 @@ class ParserException(message: String, val location: SourceLocation, cause: Thro
 }
 
 fun errorIdentifierExpected(token: Token): Nothing {
-    throw ParserException("Identifier expected", token.location)
+    throw ParserException("Identifier expected but ${token.str()} found", token.location)
 }
 
 fun errorIdentifierExpected(node: Node): Nothing {

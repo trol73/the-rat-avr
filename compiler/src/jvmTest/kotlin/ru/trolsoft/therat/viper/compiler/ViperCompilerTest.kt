@@ -4,6 +4,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import ru.trolsoft.compiler.compiler.CompilerException
+import ru.trolsoft.therat.avr.compiler.andPrint
 import kotlin.test.Test
 
 class ViperCompilerTest {
@@ -375,4 +376,48 @@ class ViperCompilerTest {
         r[2] shouldBe "nop"
         r[3] shouldBe "my_proc:"
     }
+
+    @Test fun `proc with code offset arg`() {
+        val r = compileCode("""
+            proc main() {
+                jmp    my_proc(my_proc)
+            }
+            
+            proc my_proc(str: RZ) {
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 4
+        r[0] shouldBe "movi R7, 0"
+        r[1] shouldBe "movi R6, 7"
+        r[2] shouldBe "jmp my_proc"
+        r[3] shouldBe "my_proc:"
+    }
+
+    @Test fun `inline proc with code offset arg`() {
+        val r = compileCode("""
+            inline proc drawString(x: r0, y: r1, s: RX) {
+                syscall 0x10
+            }
+            
+            proc main() {
+                drawString(x: 10, y: 20, s: my_str)
+            }
+            
+            my_str: byte[] { "hi!" }
+        """.trimIndent()).andPrint()
+
+        r shouldHaveSize 9
+        r[0] shouldBe "movi R0, 10"
+        r[1] shouldBe "movi R1, 20"
+        r[2] shouldBe "movi R3, 0"
+        r[3] shouldBe "movi R2, 10"
+        r[4] shouldBe "syscall 0x10"
+        r[5] shouldBe "my_str:"
+        r[6] shouldBe ".db 104"
+        r[7] shouldBe ".db 105"
+        r[8] shouldBe ".db 33"
+    }
+
+
 }
