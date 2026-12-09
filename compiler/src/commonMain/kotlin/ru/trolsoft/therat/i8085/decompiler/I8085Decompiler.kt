@@ -134,24 +134,14 @@ class I8085Decompiler(
                 }
                 else -> {
                     if (instr.cmd == null) {
-//                        for (a in offset .. addr) {
-//                            listing.remove(a)
-//                        }
-//                        src.seek(offset)
                         return
                     }
                     if (instr.cmd.isJumpOrCall()) {
                         val destAddr = instr.getArg1Int()!!
-                        if (destAddr == 0x300e) {
-                            println()
-                        }
-
                         if (destAddr.isExternalAddress()) {
                             extLabels.add(destAddr)
                         } else if (!ignorePoints.contains(destAddr)) {
                             subroutines.add(destAddr)
-                        } else {
-//                            labels.add(destAddr)
                         }
                     }
                 }
@@ -169,7 +159,7 @@ class I8085Decompiler(
         createProcedure(offset, src.getAddress() - offset, uses)
        // ignoreRegion(offset, src.getAddress() - offset)
         for (subProc in subroutines) {
-            if (subProc < offset || subProc > endOffset) {
+            if (subProc !in offset..endOffset) {
                 processProcedure(subProc)
             }
         }

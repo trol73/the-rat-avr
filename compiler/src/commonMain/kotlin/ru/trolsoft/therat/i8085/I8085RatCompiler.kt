@@ -361,7 +361,7 @@ private fun resolveIdentifierArg(arg: IdentifierNode): Node {
             val high = (res[hi]!!.second as NumberNode).value
             val lo = (res[li]!!.second as NumberNode).value
             val value = NumberNode(res[hi]!!.second.getLocation(), (high shl 8) + lo, 16)
-            res[hi] = Pair(RegisterPairNode(res[li]!!.first.getLocation(), "DE"), value)
+            res[hi] = Pair(RegisterPairNode(res[hi]!!.first.getLocation(), "HL"), value)
             res[li] = null
         }
     }

@@ -144,7 +144,7 @@ class ExpressionCompilerTest {
     }
 
     @Test
-    fun `function with pair args optimization`() {
+    fun `function with pair args optimization BC`() {
         val r = compileCode(
             """
             proc myProc(chr: C, len: B) {
@@ -153,6 +153,32 @@ class ExpressionCompilerTest {
         """.trimIndent()
         )
         r[1] shouldBe "lxi BC, 0x310"
+        r[2] shouldBe "call myProc"
+    }
+
+    @Test
+    fun `function with pair args optimization DE`() {
+        val r = compileCode(
+            """
+            proc myProc(chr: D, len: E) {
+                call    myProc(chr: 0x10, len: 0x03)
+            }
+        """.trimIndent()
+        )
+        r[1] shouldBe "lxi DE, 0x1003"
+        r[2] shouldBe "call myProc"
+    }
+
+    @Test
+    fun `function with pair args optimization HL`() {
+        val r = compileCode(
+            """
+            proc myProc(chr: H, len: L) {
+                call    myProc(chr: 0x10, len: 0x03)
+            }
+        """.trimIndent()
+        )
+        r[1] shouldBe "lxi HL, 0x1003"
         r[2] shouldBe "call myProc"
     }
 
