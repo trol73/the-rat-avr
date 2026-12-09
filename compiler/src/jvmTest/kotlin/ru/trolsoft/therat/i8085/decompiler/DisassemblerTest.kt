@@ -22,7 +22,7 @@ class DisassemblerTest {
                 }
             } catch (e: Exception) {
                 errCnt++
-                println("${filePath} ${e.message} $errCnt")
+                println("$filePath ${e.message} $errCnt")
             }
     }
 
@@ -69,7 +69,7 @@ class DisassemblerTest {
             optimizeIncDec = true,
             ratChains = true
         )
-        I8085Decompiler(false).loadFile("src/jvmTest/resources/8080/86rk/rom/RK86-32.rom", options)
+        I8085Decompiler(false).loadFile("src/jvmTest/resources/8080/86rk/rom/RK86-32.rom", options, emptySet())
     }
 
     @Test

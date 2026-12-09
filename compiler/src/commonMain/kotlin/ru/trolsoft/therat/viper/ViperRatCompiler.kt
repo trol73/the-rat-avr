@@ -14,7 +14,6 @@ import ru.trolsoft.therat.arch.ArgNumberWithRadix
 import ru.trolsoft.therat.arch.AsmArg
 import ru.trolsoft.therat.arch.DeferredNumberArg
 import ru.trolsoft.therat.arch.LabelResolver
-import ru.trolsoft.therat.avr.ProgramMemNode
 import ru.trolsoft.therat.arch.viper.*
 import ru.trolsoft.therat.viper.compile.*
 

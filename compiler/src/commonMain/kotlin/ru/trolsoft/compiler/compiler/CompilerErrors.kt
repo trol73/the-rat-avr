@@ -13,6 +13,7 @@ import ru.trolsoft.compiler.parser.LabelNode
 import ru.trolsoft.compiler.parser.Node
 import ru.trolsoft.compiler.parser.NumberNode
 import ru.trolsoft.compiler.parser.ProcNode
+import ru.trolsoft.compiler.parser.ProgramMemNode
 import ru.trolsoft.compiler.parser.RegisterBitNode
 import ru.trolsoft.compiler.parser.RegisterGroupNode
 import ru.trolsoft.compiler.parser.RegisterNode
@@ -20,9 +21,6 @@ import ru.trolsoft.compiler.parser.StringLiteralNode
 import ru.trolsoft.compiler.parser.UseNode
 import ru.trolsoft.compiler.parser.VariableNode
 import ru.trolsoft.compiler.utils.hexWord
-import ru.trolsoft.therat.arch.ArgLabel
-import ru.trolsoft.therat.avr.ProgramMemNode
-import ru.trolsoft.therat.avr.buildRegisterNode
 import ru.trolsoft.therat.lang.IdentifierToken
 
 fun internalError(): Nothing {
@@ -207,8 +205,8 @@ internal fun errorUnsupportedOperation(node: Node): Nothing {
     errorUnsupportedOperation(node.getLocation())
 }
 
-internal fun errorUnknownLabel(node: ArgLabel): Nothing {
-    throw CompilerException("Unknown label: ${node.name}", node.location)
+internal fun errorUnknownLabel(name: String, loc: SourceLocation): Nothing {
+    throw CompilerException("Unknown label: $name", loc)
 }
 
 internal fun errorVariableNotFound(node: Node): Nothing {
@@ -262,7 +260,7 @@ internal fun errorProcUseAlreadyDefined(node: UseNode): Nothing {
 internal fun errorReuseNoAliasForRegister(node: UseNode): Nothing {
     val regName = when (val reg = node.reg) {
         is RegisterNode -> reg.reg
-        is RegisterGroupNode -> reg.buildRegisterNode(0).reg
+        is RegisterGroupNode -> node.reg[0]
         else -> reg.toString()
     }
     throw CompilerException("No alias found for register $regName", node.getLocation())

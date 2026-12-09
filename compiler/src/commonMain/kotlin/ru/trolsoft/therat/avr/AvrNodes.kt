@@ -26,12 +26,3 @@ data class InternalStructVarNode(
 
     override fun toString(): String = "var(${struct.name}:0x${address.toString(16)})"
 }
-
-data class ProgramMemNode(
-    private val loc: SourceLocation,
-    val label: String
-) : Node {
-    override fun getLocation(): SourceLocation = loc
-
-    override fun toString(): String = "pgmem($label)"
-}

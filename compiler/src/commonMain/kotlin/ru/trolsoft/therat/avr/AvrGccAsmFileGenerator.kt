@@ -101,10 +101,8 @@ class AvrGccAsmFileGenerator : AsmFileGenerator() {
                 args[0] is ArgNumberWithRadix || (args.size == 2 && args[1] is ArgNumberWithRadix) )
 
         for (arg in args) {
-            if (arg is ArgLabel && arg.resolved == null) {
-                if (!labels.containsKey(arg.name) && !labels.containsKey(arg.localName) && !externs.contains(arg.name)) {
-                    errorUnknownLabel(arg)
-                }
+            if (arg is ArgLabel && arg.resolved == null && !labels.containsKey(arg.name) && !labels.containsKey(arg.localName) && !externs.contains(arg.name)) {
+                errorUnknownLabel(arg.name, arg.location)
             }
         }
         if (!skipChecking) {

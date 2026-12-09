@@ -29,7 +29,8 @@ class I8085Decompiler(
 
     fun loadFile(
         path: String,
-        options: Options
+        options: Options,
+        ignorePoints: Collection<Int>,
     ): List<String> {
         val lowerPath = path.lowercase()
         val fileSource = SystemFileSystem.source(Path(path)).buffered()

@@ -87,7 +87,7 @@ fun main(args : Array<String>) {
         optimizeIncDec = oincdec,
         ratChains = ochains
     )
-    val output = d.loadFile(src, options) //romOffset, if (entryPoints.isEmpty()) null else entryPoints, ignorePoints)
+    val output = d.loadFile(src, options, ignorePoints) //romOffset, if (entryPoints.isEmpty()) null else entryPoints, ignorePoints)
     if (dest == null) {
         d.printResult(output)
     } else {
@@ -95,7 +95,6 @@ fun main(args : Array<String>) {
         for (s in output) {
             buf.writeString(s)
             buf.writeString("\n")
-            //writer..println(s)
         }
         val sink = SystemFileSystem.sink(Path(dest))
         sink.write(buf, buf.size)

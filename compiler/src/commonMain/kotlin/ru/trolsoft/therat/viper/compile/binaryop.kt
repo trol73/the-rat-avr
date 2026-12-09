@@ -4,7 +4,6 @@ import ru.trolsoft.compiler.compiler.*
 import ru.trolsoft.compiler.general.DataType
 import ru.trolsoft.compiler.lexer.SourceLocation
 import ru.trolsoft.compiler.parser.*
-import ru.trolsoft.therat.avr.ProgramMemNode
 import ru.trolsoft.therat.viper.ViperRatCompiler
 import ru.trolsoft.therat.viper.errorUnsupportedMemoryLoadIndex
 import ru.trolsoft.therat.viper.errorUnsupportedMemoryStoreIndex

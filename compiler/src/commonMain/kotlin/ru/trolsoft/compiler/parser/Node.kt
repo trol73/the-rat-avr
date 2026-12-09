@@ -409,6 +409,15 @@ data class PrgArrayNode(
     override fun toString(): String = "prg[$index]"
 }
 
+data class ProgramMemNode(
+    private val loc: SourceLocation,
+    val label: String
+) : Node {
+    override fun getLocation(): SourceLocation = loc
+
+    override fun toString(): String = "pgmem($label)"
+}
+
 data class ConstValueNode(
     private val loc: SourceLocation,
     val name: String,
