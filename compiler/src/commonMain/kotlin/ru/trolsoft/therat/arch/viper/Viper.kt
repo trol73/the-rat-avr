@@ -23,5 +23,5 @@ fun isViperInstruction(s: String) = instructions.contains(s.lowercase())
 
 fun isViperRegister(s: String) = registers.contains(s.uppercase())
 
-fun isViperPair(s: String) = registerPairs.contains(s.uppercase())
+fun isViperPair(s: String) = registerPairs.contains(s)
 

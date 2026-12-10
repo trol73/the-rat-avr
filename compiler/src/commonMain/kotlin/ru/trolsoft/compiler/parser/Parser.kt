@@ -515,9 +515,6 @@ abstract class Parser(val stream: TokenStream) {
     protected fun parseCodeBlock(): CompoundStmt {
         val list = mutableListOf<Node>()
         while (true) {
-            if (eof()) {
-                break
-            }
             val n = nextToken()
             if (n.isBracket('}')) {
                 break

@@ -56,9 +56,15 @@ class DeferredNumberArg(
     var resolved: Int? = null,
     var resolvedStr: String? = null
 ) : AsmArg {
-    override fun toString(): String =
-        resolved?.toString(16) ?: resolvedStr ?:
-            if (node is ResolvedExternProc) node.name else "<???>"
+    override fun toString(): String {
+        val r = resolved
+        return if (r != null) {
+            "0x${r.toString(16).uppercase()}"
+        } else {
+            resolvedStr ?: if (node is ResolvedExternProc) node.name else "<???>"
+        }
+    }
+
 }
 
 class ArgExtern(

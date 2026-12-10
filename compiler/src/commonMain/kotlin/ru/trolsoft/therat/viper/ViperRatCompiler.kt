@@ -407,7 +407,7 @@ class ViperRatCompiler(
                 // sizeof(proc): the size is tracked during compilation of the procedure
                 val procName = procSizeOfCallArg(node)
                 val size = procSizes[procName] ?: errorProcedureSizeNotFound(procName, node)
-                NumberNode(node.getLocation(), size)
+                NumberNode(node.getLocation(), size, 16)
             }
             is ProgramMemNode -> {
                 // Compiler-side offsets first: the ASM generator stores labels

@@ -495,18 +495,6 @@ class ParserTestBase {
         r.nodes.first().shouldBeTypeOf<SuffixOperNode>()
     }
 
-    // ============ CompoundStmt tests ============
-
-    @Test
-    fun `parseCodeBlock should return CompoundStmt`() {
-        val parser = object : TestParser("a\nb()") {
-            fun testParseCodeBlock() = parseCodeBlock()
-        }
-        val stmt = parser.testParseCodeBlock()
-        stmt.shouldBeTypeOf<CompoundStmt>()
-        stmt.size() shouldBe 2
-    }
-
     // ============ parseArraySize tests ============
 
     @Test

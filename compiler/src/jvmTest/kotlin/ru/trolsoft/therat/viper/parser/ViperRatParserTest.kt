@@ -1,5 +1,6 @@
 package ru.trolsoft.therat.viper.parser
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -10,6 +11,7 @@ import kotlin.test.Test
 import ru.trolsoft.compiler.general.DataType
 import ru.trolsoft.compiler.lexer.FileLoader
 import ru.trolsoft.compiler.lexer.TokenStream
+import ru.trolsoft.compiler.parser.ParserException
 import ru.trolsoft.compiler.parser.VarDeclarationNode
 import ru.trolsoft.therat.viper.ViperAstNode
 import ru.trolsoft.therat.viper.ViperRatParser
@@ -81,6 +83,18 @@ class ViperRatParserTest {
             args shouldBe listOf("name", "reg")
             body shouldHaveSize 15
         }
+    }
+
+    @Test
+    fun `unclosed proc error`() {
+        shouldThrow<ParserException> {
+            parser("""
+                proc my_proc() {
+                
+            """.trimIndent()).apply {
+                parse()
+            }
+        }.message shouldBe "Unexpected EOF"
     }
 }
 

@@ -498,6 +498,5 @@ class ViperCompilerTest {
         r[3] shouldBe ".db 83"
         r[4] shouldBe ".db 116"
         r[5] shouldBe ".db 114"
-
     }
 }

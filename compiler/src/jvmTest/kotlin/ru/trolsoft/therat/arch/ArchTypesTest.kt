@@ -152,7 +152,7 @@ class DeferredNumberArgTest {
     fun `DeferredNumberArg with resolved value should return hex string`() {
         val arg = DeferredNumberArg(makeNode(), { _, _ -> 0 })
         arg.resolved = 255
-        arg.toString() shouldBe "ff"
+        arg.toString() shouldBe "0xFF"
     }
 
     @Test
@@ -167,7 +167,7 @@ class DeferredNumberArgTest {
         val arg = DeferredNumberArg(makeNode(), { _, _ -> 16 })
         arg.resolved = 16
         arg.resolvedStr = "xyz"
-        arg.toString() shouldBe "10"
+        arg.toString() shouldBe "0x10"
     }
 
     @Test
