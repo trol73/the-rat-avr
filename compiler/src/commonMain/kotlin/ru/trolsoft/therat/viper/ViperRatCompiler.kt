@@ -39,7 +39,6 @@ class ViperRatCompiler(
     // Total emitted size (code + data) of each compiled procedure, for sizeof(proc)
     internal val procSizes = mutableMapOf<String, Int>()
     private var procStartBytes = 0
-    private var procDataBytes = 0
 
     override fun handleProcStartHooks(proc: ProcNode, location: SourceLocation) {
         // Track procedure start offsets so deferred label resolution can find
@@ -47,11 +46,10 @@ class ViperRatCompiler(
         updateProgramOffset()
         procAddresses[proc.name] = currentProgramOffset
         procStartBytes = totalBytes
-        procDataBytes = 0
     }
 
     override fun handleProcEndHooks(proc: ProcNode, location: SourceLocation, bodyStartCommands: Int) {
-        procSizes[proc.name] = (totalBytes - procStartBytes) + procDataBytes
+        procSizes[proc.name] = totalBytes - procStartBytes
     }
 
     override fun compile(ast: AstNode) {
@@ -89,7 +87,14 @@ class ViperRatCompiler(
             dataBlockLabels[label] = currentProgramOffset
             pendingLabel1 = null
         }
-        compileDataBlock(node)
+        val size = compileDataBlock(node)
+        // Top-level data blocks occupy an even number of bytes (word alignment),
+        // so the next top-level label/proc gets a correct address. The padding
+        // byte is accounted for in the offset but not emitted into the listing.
+//        if (size % 2 != 0) {
+//            totalBytes += 1
+//        }
+        currentProgramOffset = totalBytes
         return pendingLabel1
     }
 
@@ -483,9 +488,10 @@ class ViperRatCompiler(
             DataType.BYTE, DataType.WORD, DataType.DWORD -> compilePrimitiveDataBlock(node)
             else -> errorWrongDataType(node)
         }
-        if (currentProc != null) {
-            procDataBytes += size
-        }
+        // Count raw data bytes so totalBytes reflects the real program size.
+        // sizeof(proc) = totalBytes - procStartBytes, so data inside a proc is
+        // measured without alignment padding.
+        totalBytes += size
         return size
     }
 

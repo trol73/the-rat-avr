@@ -343,6 +343,153 @@ class ViperCompilerTest {
         r[5] shouldBe ".db 114"
     }
 
+    @Test fun `RX = str, multiple`() {
+        val r = compileCode("""
+            proc main() {
+                RX = my_str_1
+                RX = my_str_2
+                RX = my_str_3
+            }
+            
+            my_str_1: byte[] { "ABC" }
+            my_str_2: byte[] { "def" }
+            my_str_3: byte[] { "FGH" }
+        """.trimIndent()).andPrint()
+
+        r shouldHaveSize 18
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 12"
+        r[2] shouldBe "movi R3, 0"
+        r[3] shouldBe "movi R2, 15"
+        r[4] shouldBe "movi R3, 0"
+        r[5] shouldBe "movi R2, 18"
+        r[6] shouldBe "my_str_1:"
+        r[7] shouldBe ".db 65"
+        r[8] shouldBe ".db 66"
+        r[9] shouldBe ".db 67"
+        r[10] shouldBe "my_str_2:"
+        r[11] shouldBe ".db 100"
+        r[12] shouldBe ".db 101"
+        r[13] shouldBe ".db 102"
+        r[14] shouldBe "my_str_3:"
+        r[15] shouldBe ".db 70"
+        r[16] shouldBe ".db 71"
+        r[17] shouldBe ".db 72"
+    }
+
+    @Test fun `RX = str, even sizes`() {
+        val r = compileCode("""
+            proc main() {
+                RX = my_str_1
+                RX = my_str_2
+            }
+            
+            my_str_1: byte[] { "ABCD" }
+            my_str_2: byte[] { "efgh" }
+        """.trimIndent()).andPrint()
+
+        r shouldHaveSize 14
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 8"
+        r[2] shouldBe "movi R3, 0"
+        r[3] shouldBe "movi R2, 12"
+        r[4] shouldBe "my_str_1:"
+        r[5] shouldBe ".db 65"
+        r[6] shouldBe ".db 66"
+        r[7] shouldBe ".db 67"
+        r[8] shouldBe ".db 68"
+        r[9] shouldBe "my_str_2:"
+        r[10] shouldBe ".db 101"
+        r[11] shouldBe ".db 102"
+        r[12] shouldBe ".db 103"
+        r[13] shouldBe ".db 104"
+    }
+
+    @Test fun `RX = str, odd and even sizes`() {
+        val r = compileCode("""
+            proc main() {
+                RX = my_str_1
+                RX = my_str_2
+                RX = my_str_3
+            }
+            
+            my_str_1: byte[] { "AB" }
+            my_str_2: byte[] { "CDE" }
+            my_str_3: byte[] { "FGHIJ" }
+        """.trimIndent()).andPrint()
+
+        r shouldHaveSize 19
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 12"
+        r[2] shouldBe "movi R3, 0"
+        r[3] shouldBe "movi R2, 14"
+        r[4] shouldBe "movi R3, 0"
+        r[5] shouldBe "movi R2, 17"
+        r[6] shouldBe "my_str_1:"
+        r[7] shouldBe ".db 65"
+        r[8] shouldBe ".db 66"
+        r[9] shouldBe "my_str_2:"
+        r[10] shouldBe ".db 67"
+        r[11] shouldBe ".db 68"
+        r[12] shouldBe ".db 69"
+        r[13] shouldBe "my_str_3:"
+        r[14] shouldBe ".db 70"
+        r[15] shouldBe ".db 71"
+        r[16] shouldBe ".db 72"
+        r[17] shouldBe ".db 73"
+        r[18] shouldBe ".db 74"
+    }
+
+    @Test fun `RX = data, numeric arrays`() {
+        val r = compileCode("""
+            proc main() {
+                RX = my_data
+                RX = my_other
+            }
+            
+            my_data: byte[] { 1, 2, 3 }
+            my_other: byte[] { 4, 5, 6, 7 }
+        """.trimIndent()).andPrint()
+
+        r shouldHaveSize 13
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 8"
+        r[2] shouldBe "movi R3, 0"
+        r[3] shouldBe "movi R2, 11"
+        r[4] shouldBe "my_data:"
+        r[5] shouldBe ".db 1"
+        r[6] shouldBe ".db 2"
+        r[7] shouldBe ".db 3"
+        r[8] shouldBe "my_other:"
+        r[9] shouldBe ".db 4"
+        r[10] shouldBe ".db 5"
+        r[11] shouldBe ".db 6"
+        r[12] shouldBe ".db 7"
+    }
+
+    @Test fun `RX = str after unlabeled data`() {
+        val r = compileCode("""
+            proc main() {
+                RX = my_str
+            }
+            
+            byte[] { 1, 2, 3, 4, 5 }
+            my_str: byte[] { "AB" }
+        """.trimIndent()).andPrint()
+
+        r shouldHaveSize 10
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 9"
+        r[2] shouldBe ".db 1"
+        r[3] shouldBe ".db 2"
+        r[4] shouldBe ".db 3"
+        r[5] shouldBe ".db 4"
+        r[6] shouldBe ".db 5"
+        r[7] shouldBe "my_str:"
+        r[8] shouldBe ".db 65"
+        r[9] shouldBe ".db 66"
+    }
+
     @Test fun `RX = proc`() {
         val r = compileCode("""
             proc main() {
@@ -375,6 +522,51 @@ class ViperCompilerTest {
         r[1] shouldBe "movi R2, 5"
         r[2] shouldBe "nop"
         r[3] shouldBe "my_proc:"
+    }
+
+    @Test fun `RX = proc after data block`() {
+        val r = compileCode("""
+            proc main() {
+                RX = my_proc
+            }
+            
+            my_str: byte[] { "ABC" }
+            
+            proc my_proc() {
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 7
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 7"
+        r[2] shouldBe "my_str:"
+        r[3] shouldBe ".db 65"
+        r[4] shouldBe ".db 66"
+        r[5] shouldBe ".db 67"
+        r[6] shouldBe "my_proc:"
+    }
+
+    @Test fun `RX = proc after even data block`() {
+        val r = compileCode("""
+            proc main() {
+                RX = my_proc
+            }
+            
+            my_str: byte[] { "AB" }
+            
+            proc my_proc() {
+            }
+        """.trimIndent())
+
+        // A 2-byte (even) data block is not padded, so my_proc starts right
+        // after it at 6 (main code 4 bytes + data 2 bytes).
+        r shouldHaveSize 6
+        r[0] shouldBe "movi R3, 0"
+        r[1] shouldBe "movi R2, 6"
+        r[2] shouldBe "my_str:"
+        r[3] shouldBe ".db 65"
+        r[4] shouldBe ".db 66"
+        r[5] shouldBe "my_proc:"
     }
 
     @Test fun `proc with code offset arg`() {
@@ -499,4 +691,6 @@ class ViperCompilerTest {
         r[4] shouldBe ".db 116"
         r[5] shouldBe ".db 114"
     }
+
+
 }
