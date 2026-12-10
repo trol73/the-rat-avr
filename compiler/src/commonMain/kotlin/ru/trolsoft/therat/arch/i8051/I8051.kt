@@ -21,12 +21,6 @@ fun is8051Register(s: String) = registers.contains(s.uppercase())
 
 fun is8051SpecialRegister(s: String) = specialRegisters.contains(s.uppercase())
 
-/**
- * Computes the bit address of the `address.bit` operand the same way naken_asm does:
- * - SFRs (address >= 0x80) must have (address and 0x07) == 0, the bit address is address + bit;
- * - lower RAM 0x20..0x2f has the bit address (address - 0x20) * 8 + bit;
- * - everything else is not bit addressable.
- */
 fun computeBitAddress(address: Int, bit: Int): Int {
     checkRange(bit, 0, 7)
     if (address >= 0x80) {

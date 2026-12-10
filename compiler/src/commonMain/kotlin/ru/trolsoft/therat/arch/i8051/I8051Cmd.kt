@@ -61,15 +61,6 @@ class ArgSlashBit(val value: Int) : AsmArg {
     override fun toString(): String = "/$value"
 }
 
-/**
- * 8051 (MCS-51) instruction set, encoded the same way naken_asm does
- * (see table/8051.cpp). Polymorphic mnemonics (MOV, ADD, ORL, ...) dispatch
- * on the runtime argument types.
- *
- * Jump targets are absolute addresses resolved by the compiler through an
- * [ArgLabel] resolver; relative operands (SJMP, JB, CJNE, DJNZ, ...) must be
- * resolved to signed offsets in -128..127 (target - address of the next instruction).
- */
 enum class I8051Cmd(val arg1: ArgType? = null, val arg2: ArgType? = null) : AsmCmd {
     NOP {  // 0x00
         override fun compile(out: CompilerOutput, vararg args: AsmArg) =

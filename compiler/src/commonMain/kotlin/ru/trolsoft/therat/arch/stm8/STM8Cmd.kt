@@ -21,16 +21,10 @@ enum class ArgReg : AsmArg {
     }
 }
 
-/**
- * Immediate operand (`#value`). Plain addresses/direct operands are passed as regular
- * [ArgNumber] / [ArgLabel] / [DeferredNumberArg] values; their encoded width (8/16/24 bit)
- * is chosen from the value range the same way naken_asm's `get_num` does.
- */
 class ArgImm(val value: Int) : AsmArg {
     override fun toString(): String = "#$value"
 }
 
-/** `(X)` and `(Y)` — indirect through an index register, no offset. */
 object ArgAtX : AsmArg {
     override fun toString(): String = "(x)"
 }
@@ -39,7 +33,6 @@ object ArgAtY : AsmArg {
     override fun toString(): String = "(y)"
 }
 
-/** `(offset,X)` / `(offset,Y)` — indexed addressing. Width follows the offset range. */
 class ArgOffX(val offset: Int) : AsmArg {
     override fun toString(): String = "($offset,x)"
 }
@@ -48,41 +41,26 @@ class ArgOffY(val offset: Int) : AsmArg {
     override fun toString(): String = "($offset,y)"
 }
 
-/** `(offset,SP)` — stack indexed, 8-bit offset only. */
 class ArgOffSp(val offset: Int) : AsmArg {
     override fun toString(): String = "($offset,sp)"
 }
 
-/** `[address]` / `[address.w]` — indirect memory operand. Width follows the address range. */
 class ArgIndirect(val address: Int) : AsmArg {
     override fun toString(): String = "[$address]"
 }
 
-/** `[address.e]` — far indirect memory operand, 16-bit address. */
 class ArgIndirectFar(val address: Int) : AsmArg {
     override fun toString(): String = "[$address.e]"
 }
 
-/** `([address],X)` / `([address.e],X)` — indirect through a pointer loaded for X. */
 class ArgIndirectX(val address: Int, val far: Boolean = false) : AsmArg {
     override fun toString(): String = if (far) "([$address.e],x)" else "([$address],x)"
 }
 
-/** `([address],Y)` / `([address.e],Y)` — indirect through a pointer loaded for Y. */
 class ArgIndirectY(val address: Int, val far: Boolean = false) : AsmArg {
     override fun toString(): String = if (far) "([$address.e],y)" else "([$address],y)"
 }
 
-/**
- * STM8 (STM8/ST7) instruction set, encoded the same way naken_asm does
- * (see table/stm8.cpp). Polymorphic mnemonics (ADC, LD, LDW, MOV, ...) dispatch on the
- * runtime argument types; plain numeric operands get an 8/16/24-bit encoding chosen by
- * their value range.
- *
- * Jump/call targets are absolute addresses resolved by the compiler through an
- * [ArgLabel] resolver; relative operands (JRA, JRxx, CALLR, BTJT, BTJF) must be resolved
- * to signed offsets in -128..127 (target - address of the next instruction).
- */
 enum class STM8Cmd : AsmCmd {
     ADC {  // op A, src — base 0xa9
         override fun compile(out: CompilerOutput, vararg args: AsmArg) {
@@ -2315,10 +2293,6 @@ enum class STM8Cmd : AsmCmd {
         out.addByte(v and 0xff)
     }
 
-    /**
-     * Operand width selection mirroring naken_asm's `get_num`: -128..255 -> 8 bit,
-     * -32768..65535 -> 16 bit, -8388608..16777215 -> 24 bit.
-     */
     protected fun numSize(v: Int): Int = when {
         v >= -128 && v <= 0xff -> 0
         v >= -32768 && v <= 0xffff -> 1

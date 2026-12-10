@@ -618,7 +618,6 @@ class AssemblerTest {
     }
 
     @Test fun `sla and slaw are aliases of sll and sllw`() {
-        // naken_asm maps sla -> sll and slaw -> sllw at the parser level
         compile(SLA, A) shouldBe compile(SLL, A)
         compile(SLA, 0x10.toArg()) shouldBe compile(SLL, 0x10.toArg())
         compile(SLA, ArgOffX(0x1000)) shouldBe compile(SLL, ArgOffX(0x1000))
