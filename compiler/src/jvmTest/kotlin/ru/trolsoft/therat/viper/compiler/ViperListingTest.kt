@@ -3,7 +3,6 @@ package ru.trolsoft.therat.viper.compiler
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import ru.trolsoft.compiler.generator.ListingRec
-import ru.trolsoft.therat.avr.compiler.andPrint
 import kotlin.test.Test
 
 class ViperListingTest {
@@ -37,7 +36,7 @@ class ViperListingTest {
             proc str_game_over() {
             	byte[] { "Game over!" }
             }
-            """.trimIndent()).andPrint()
+            """.trimIndent())
 
         r[1] shouldBe "file.viper:2\t00000000: 81 0A    movi   R1, 0xA"
     }

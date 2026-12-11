@@ -267,4 +267,30 @@ class LoopTest {
         r[7] shouldBe "$lblEnd:"
         r[8] shouldBe "movi R2, 99"
     }
+
+    @Test fun `multiple breaks in loop compile`() {
+        val r = compileCode("""
+            proc main() {
+                use r5 as cnt
+                loop (cnt = 10) {
+                    if (r0 == 1) break
+                    if (r0 == 2) break
+                    nop
+                }
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 10
+        r[0] shouldBe "movi R5, 10"
+        r[1] shouldBe "main@loop@3:"
+        r[2] shouldBe "cmpi R0, 1"
+        r[3] shouldBe "jz main@loopEnd@3"
+        r[4] shouldBe "cmpi R0, 2"
+        r[5] shouldBe "jz main@loopEnd@3"
+        r[6] shouldBe "nop"
+        r[7] shouldBe "dec R5"
+        r[8] shouldBe "jnz main@loop@3"
+        r[9] shouldBe "main@loopEnd@3:"
+    }
+
 }

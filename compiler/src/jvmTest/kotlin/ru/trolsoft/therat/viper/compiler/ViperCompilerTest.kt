@@ -4,7 +4,6 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import ru.trolsoft.compiler.compiler.CompilerException
-import ru.trolsoft.therat.avr.compiler.andPrint
 import kotlin.test.Test
 
 class ViperCompilerTest {
@@ -354,7 +353,7 @@ class ViperCompilerTest {
             my_str_1: byte[] { "ABC" }
             my_str_2: byte[] { "def" }
             my_str_3: byte[] { "FGH" }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
 
         r shouldHaveSize 18
         r[0] shouldBe "movi R3, 0"
@@ -386,7 +385,7 @@ class ViperCompilerTest {
             
             my_str_1: byte[] { "ABCD" }
             my_str_2: byte[] { "efgh" }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
 
         r shouldHaveSize 14
         r[0] shouldBe "movi R3, 0"
@@ -416,7 +415,7 @@ class ViperCompilerTest {
             my_str_1: byte[] { "AB" }
             my_str_2: byte[] { "CDE" }
             my_str_3: byte[] { "FGHIJ" }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
 
         r shouldHaveSize 19
         r[0] shouldBe "movi R3, 0"
@@ -449,7 +448,7 @@ class ViperCompilerTest {
             
             my_data: byte[] { 1, 2, 3 }
             my_other: byte[] { 4, 5, 6, 7 }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
 
         r shouldHaveSize 13
         r[0] shouldBe "movi R3, 0"
@@ -475,7 +474,7 @@ class ViperCompilerTest {
             
             byte[] { 1, 2, 3, 4, 5 }
             my_str: byte[] { "AB" }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
 
         r shouldHaveSize 10
         r[0] shouldBe "movi R3, 0"
@@ -597,7 +596,7 @@ class ViperCompilerTest {
             }
             
             my_str: byte[] { "hi!" }
-        """.trimIndent()).andPrint()
+        """.trimIndent())
 
         r shouldHaveSize 9
         r[0] shouldBe "movi R0, 10"
@@ -692,5 +691,12 @@ class ViperCompilerTest {
         r[5] shouldBe ".db 114"
     }
 
+    @Test fun `empty procedure compiles`() {
+        val r = compileCode("""
+            proc main() {
+            }
+        """.trimIndent())
+        r shouldHaveSize 0
+    }
 
 }
