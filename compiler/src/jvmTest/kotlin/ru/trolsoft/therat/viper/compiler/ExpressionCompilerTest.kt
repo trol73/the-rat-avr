@@ -4,7 +4,6 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import ru.trolsoft.compiler.compiler.CompilerException
-import ru.trolsoft.therat.avr.compiler.andPrint
 import kotlin.test.Test
 
 class ExpressionCompilerTest {
@@ -248,25 +247,54 @@ class ExpressionCompilerTest {
     }
 
     @Test fun `RX = RZ`() {
-        val r = compileProc("RX = RZ").andPrint()
+        val r = compileProc("RX = RZ")
         r shouldHaveSize 2
         r[0] shouldBe "mov R3, R7"
         r[1] shouldBe "mov R2, R6"
     }
 
     @Test fun `RZ = RY`() {
-        val r = compileProc("RZ = RY").andPrint()
+        val r = compileProc("RZ = RY")
         r shouldHaveSize 2
         r[0] shouldBe "mov R7, R5"
         r[1] shouldBe "mov R6, R4"
     }
 
     @Test fun `RZ = RZ`() {
-        val r = compileProc("RZ = RZ").andPrint()
+        val r = compileProc("RZ = RZ")
         r shouldHaveSize 0
-
     }
 
+    @Test fun `triple add compiles`() {
+        val r = compileProc("r0 = r1 + r2 + r3")
+
+        r shouldHaveSize 3
+        r[0] shouldBe "mov R0, R1"
+        r[1] shouldBe "add R0, R2"
+        r[2] shouldBe "add R0, R3"
+    }
+
+    @Test fun `four operands compile`() {
+        val r = compileProc("r0 = r1 + r2 + r3 + r4")
+
+        r shouldHaveSize 4
+        r[0] shouldBe "mov R0, R1"
+        r[1] shouldBe "add R0, R2"
+        r[2] shouldBe "add R0, R3"
+        r[3] shouldBe "add R0, R4"
+    }
+
+    @Test fun `r0 = bitmask(0)`() {
+        val r = compileProc("r0 = bitmask(0)")
+        r shouldHaveSize 1
+        r[0] shouldBe "movi R0, 0b1"
+    }
+
+    @Test fun `r0 = bitmask(7)`() {
+        val r = compileProc("r0 = bitmask(7)")
+        r shouldHaveSize 1
+        r[0] shouldBe "movi R0, 0b10000000"
+    }
 
 
 //    @Test fun `RX += RY`() {
