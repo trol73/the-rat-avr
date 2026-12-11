@@ -25,8 +25,8 @@ internal fun ViperRatCompiler.compileLoop(loop: LoopNode) {
                 compileAsmLabel("jmp", cycle.startLabel, loop.getLocation())
             }
             is BinaryOperNode -> {
-                // Handle: loop { if (condition) break }
-                // Emit: body; if (!condition) jnz start; end:
+                // Handle: loop { if (condition) break; body }
+                // Emit: body; if (!condition) jmp start; end:
                 val revertedCondition = PrefixOperNode(
                     loop.getLocation(),
                     Operator.LOGICAL_NOT,
@@ -37,6 +37,8 @@ internal fun ViperRatCompiler.compileLoop(loop: LoopNode) {
                     revertedCondition,
                     GotoNode(loop.getLocation(), cycle.startLabel), null
                 ))
+                // Add end label after the if-break optimization
+                addLabel(cycle.endLabel, loop.getLocation())
             }
         }
         return
