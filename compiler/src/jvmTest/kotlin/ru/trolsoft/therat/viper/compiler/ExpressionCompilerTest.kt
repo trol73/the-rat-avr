@@ -296,6 +296,24 @@ class ExpressionCompilerTest {
         r[0] shouldBe "movi R0, 0b10000000"
     }
 
+    @Test fun `r0 = mem(0)`() {
+        val r = compileProc("r0 = mem[0]")
+        r shouldHaveSize 1
+        r.first() shouldBe "loadi R0, 0"
+    }
+
+    @Test fun `r0 = mem(9)`() {
+        val r = compileProc("r0 = mem[9]")
+        r shouldHaveSize 1
+        r.first() shouldBe "loadi R0, 9"
+    }
+
+    @Test fun `mem(5) = r3`() {
+        val r = compileProc("mem[5] = r3")
+        r shouldHaveSize 1
+        r.first() shouldBe "storei R3, 5"
+    }
+
 
 //    @Test fun `RX += RY`() {
 //        val r = compileProc("RX += RY")

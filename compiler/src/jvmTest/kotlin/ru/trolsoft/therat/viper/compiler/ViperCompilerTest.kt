@@ -216,6 +216,20 @@ class ViperCompilerTest {
         r shouldBe "8800"
     }
 
+    @Test fun `var = ++r1`() {
+        val r = compileCode("""
+            var x: byte
+            
+            proc main() {
+                x = ++r1                
+            }
+        """.trimIndent())
+        r shouldHaveSize 2
+        r[0] shouldBe "inc R1"
+        r[1] shouldBe "storei R1, 0"
+    }
+
+
     @Test fun `procedures with reg pair arg`() {
         val r = compileCode("""
             inline proc setBackground(color: RX) {

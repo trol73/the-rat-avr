@@ -116,8 +116,8 @@ private fun ViperRatCompiler.compileIncDec(reg: Node, operator: Operator, loc: S
     when (val arg = resolveArg(reg)) {
         is RegisterNode -> {
             when (operator) {
-                Operator.INC -> compileAsmReg("inr", arg, loc)
-                Operator.DEC -> compileAsmReg("dcr", arg, loc)
+                Operator.INC -> compileAsmReg("inc", arg, loc)
+                Operator.DEC -> compileAsmReg("dec", arg, loc)
                 else -> internalError()
             }
         }
@@ -220,10 +220,14 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
         }
         src is MemArrayNode -> {
             val index = resolveArg(src.index)
-            if (isRegWithOptionalIncOrDec(index)) {
-                compileAssignRegToMem(dest, index, loc)
-            } else {
-                errorWrongExpression(src)
+            when {
+                index is NumberNode -> {
+                    compileAsmRegNum("loadi", dest, index, loc)
+                }
+                isRegWithOptionalIncOrDec(index) -> {
+                    compileAssignRegToMem(dest, index, loc)
+                }
+                else -> errorWrongExpression(src)
             }
         }
 //        reg.isA() && src is MemArrayNode -> {
