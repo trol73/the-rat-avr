@@ -1055,5 +1055,47 @@ class AvrStructTest {
         r.last(0) shouldBe "sts a1+9, R1"
     }
 
+    @Test fun `Z += struct first filed with offset`() {
+        val r = compileCode("""
+            #define CPU "atmega8"
+
+            struct {
+	            uint8_t fa[20]
+                uint8_t fb[20]
+            } my_struct_t
+
+            extern var s: my_struct_t
+
+            proc main() {
+                  Z += s.fa + 10
+            }
+        """.trimIndent(), true)
+
+        r shouldHaveSize 6
+        r.last(1) shouldBe "subi R30, lo8(-(s + 10))"
+        r.last(0) shouldBe "sbci R31, hi8(-(s + 10))"
+    }
+
+    @Test fun `Z += struct second filed with offset`() {
+        val r = compileCode("""
+            #define CPU "atmega8"
+
+            struct {
+	            uint8_t fa[20]
+                uint8_t fb[20]
+            } my_struct_t
+
+            extern var s: my_struct_t
+
+            proc main() {
+                  Z += s.fb + 7
+            }
+        """.trimIndent(), true)
+
+        r shouldHaveSize 6
+        r.last(1) shouldBe "subi R30, lo8(-(s + 27))"
+        r.last(0) shouldBe "sbci R31, hi8(-(s + 27))"
+    }
+
     private fun List<String>.last(n: Int) = this[this.size-1-n]
 }

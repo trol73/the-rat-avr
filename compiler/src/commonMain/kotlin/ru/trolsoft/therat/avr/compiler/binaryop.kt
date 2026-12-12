@@ -943,8 +943,30 @@ fun AvrRatCompiler.compileRegGroupPlusAssignOp(
                     errorWrongExpression(loc)
                 }
             } else if (right.operator == Operator.PLUS || right.operator == Operator.MINUS) {
-                compileRegGroupPlusAssignOp(dest, resolveArg(right.left), minus, loc)
-                compileRegGroupPlusAssignOp(dest, resolveArg(right.right), minus.xor(right.operator == Operator.MINUS), loc)
+                val leftArg = resolveArg(right.left)
+                val rightArg = resolveArg(right.right)
+                val varArg = leftArg as? ResolvedExternVar ?: rightArg
+                val numArg = rightArg as? NumberNode ?: leftArg
+                if (dest.size() == 2 && varArg is ResolvedExternVar && numArg is NumberNode &&
+                    (varArg.dataType == DataType.PTR || varArg.dataType == DataType.STRUCTURED)
+                ) {
+                    // `Z += var.field + const` folds into one address expression:
+                    // the field offset already baked into the name is merged with the constant
+                    val (baseName, baseOffset) = splitNameAndOffset(varArg.name)
+                    val delta = if (right.operator == Operator.PLUS) numArg.value else -numArg.value
+                    val total = baseOffset + delta
+                    val addr = when {
+                        total == 0 -> baseName
+                        total > 0 -> "$baseName + $total"
+                        else -> "$baseName - ${-total}"
+                    }
+                    val name = if (minus) addr else "-(${addr})"
+                    compileAsmRegDeferredNum(AvrCmd.SUBI, dest.buildRegisterNode(1), varArg.modifyName("lo8(${name})"), loc)
+                    compileAsmRegDeferredNum(AvrCmd.SBCI, dest.buildRegisterNode(0), varArg.modifyName("hi8(${name})"), loc)
+                } else {
+                    compileRegGroupPlusAssignOp(dest, leftArg, minus, loc)
+                    compileRegGroupPlusAssignOp(dest, rightArg, minus.xor(right.operator == Operator.MINUS), loc)
+                }
             } else {
                 errorWrongExpression(loc)
             }
@@ -1022,6 +1044,15 @@ fun AvrRatCompiler.compileRegGroupPlusAssignOp(
         }
         else -> errorWrongExpression(loc)
     }
+}
+
+/**
+ * Splits an extern var name modified by [ResolvedExternVar.modifyName] — `name`, `name+20` or `name-5` —
+ * into the base name and the numeric offset baked into it.
+ */
+private fun splitNameAndOffset(name: String): Pair<String, Int> {
+    val match = Regex("^(.*?)([+-]\\d+)$").find(name) ?: return name to 0
+    return match.groupValues[1] to match.groupValues[2].toInt()
 }
 
 private fun AvrRatCompiler.compileAddConstToHighPair(dest: RegisterGroupNode, signedNum: Int, loc: SourceLocation) {

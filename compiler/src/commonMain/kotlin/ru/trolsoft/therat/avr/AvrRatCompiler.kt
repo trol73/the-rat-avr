@@ -158,6 +158,14 @@ open class AvrRatCompiler(
             }
 
             is DotGroupNode -> {
+                // Struct field access with the dot syntax: `s.field`
+                val fieldNode = arg.items.getOrNull(1) as? IdentifierNode
+                if (arg.items.size == 2 && arg.items[0] is IdentifierNode && fieldNode != null) {
+                    val base = resolveArg(arg.items[0])
+                    if (base is ResolvedExternVar && base.struct != null) {
+                        return resolveFieldOfExternalStruct(base, fieldNode.name, fieldNode, base.struct!!)
+                    }
+                }
                 val regs = mutableListOf<String>()
                 for (n in arg.items) {
                     when (n) {
