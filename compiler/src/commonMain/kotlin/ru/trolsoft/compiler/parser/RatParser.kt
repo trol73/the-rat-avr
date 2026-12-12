@@ -19,6 +19,12 @@ abstract class RatParser(
     protected abstract fun parseDataType(t: DataTypeToken): DataType
 
     /**
+     * Width in bytes of a pointer value for this architecture.
+     * Default is 2 (e.g. AVR's 16-bit address space); RISC-V overrides to 4.
+     */
+    protected open fun pointerSize(): Int = 2
+
+    /**
      * Resolve the expression token for a procedure argument/result.
      * Subclasses implement this to handle architecture-specific register resolution.
      */
@@ -295,7 +301,7 @@ abstract class RatParser(
             val arrayBaseItem = if (!isPointer) {
                 baseItem
             } else {
-                PointerItem(name, 2, baseItem)
+                PointerItem(name, pointerSize(), baseItem)
             }
             ArrayItem(name, arraySize*arrayBaseItem.size, arrayBaseItem, arraySize)
         } else {
@@ -303,7 +309,7 @@ abstract class RatParser(
             if (!isPointer) {
                 baseItem
             } else {
-                PointerItem(name, 2, baseItem)
+                PointerItem(name, pointerSize(), baseItem)
             }
         }
     }
@@ -318,7 +324,7 @@ abstract class RatParser(
             val arrayBaseItem = if (!isPointer) {
                 baseItem
             } else {
-                PointerItem(name, 2, baseItem)
+                PointerItem(name, pointerSize(), baseItem)
             }
             ArrayItem(name, arraySize*arrayBaseItem.size, arrayBaseItem, arraySize)
         } else {
@@ -326,7 +332,7 @@ abstract class RatParser(
             if (!isPointer) {
                 baseItem
             } else {
-                PointerItem(name, 2, baseItem)
+                PointerItem(name, pointerSize(), baseItem)
             }
         }
     }

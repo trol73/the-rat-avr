@@ -227,6 +227,33 @@ enum class RiscvCmd(
             compileJType(out, *args)
     },
 
+    // Pseudo-instructions (1:1 aliases encoded into real instructions)
+    MV(ArgType.REG, ArgType.REG) {
+        // mv rd, rs  ==  addi rd, rs, 0
+        override fun compile(out: CompilerOutput, vararg args: AsmArg) =
+            ADDI.compile(out, args[0], args[1], ArgNumber(0))
+    },
+    NOT(ArgType.REG, ArgType.REG) {
+        // not rd, rs  ==  xori rd, rs, -1
+        override fun compile(out: CompilerOutput, vararg args: AsmArg) =
+            XORI.compile(out, args[0], args[1], ArgNumber(-1))
+    },
+    NEG(ArgType.REG, ArgType.REG) {
+        // neg rd, rs  ==  sub rd, zero, rs
+        override fun compile(out: CompilerOutput, vararg args: AsmArg) =
+            SUB.compile(out, args[0], ArgReg.ZERO, args[1])
+    },
+    J(ArgType.LABEL) {
+        // j label  ==  jal zero, label
+        override fun compile(out: CompilerOutput, vararg args: AsmArg) =
+            JAL.compile(out, ArgReg.ZERO, args[0])
+    },
+    JR(ArgType.REG) {
+        // jr rs  ==  jalr zero, rs, 0
+        override fun compile(out: CompilerOutput, vararg args: AsmArg) =
+            JALR.compile(out, ArgReg.ZERO, args[0], ArgNumber(0))
+    },
+
     // Fixed encoding instructions
     NOP {
         // addi x0, x0, 0

@@ -122,8 +122,10 @@ abstract class Compiler(
         }
     }
 
+    protected open fun createAsmGenerator(): AsmFileGenerator = AsmFileGenerator()
+
     fun addAsmGenerator() {
-        val gen = AsmFileGenerator()
+        val gen = createAsmGenerator()
         asmGen = gen
         addGenerator(gen)
     }

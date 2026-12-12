@@ -23,6 +23,7 @@ import ru.trolsoft.therat.arch.AsmCompileException
 import ru.trolsoft.therat.avr.AvrRatCompiler
 import ru.trolsoft.therat.i8085.I8085RatCompiler
 import ru.trolsoft.therat.preprocessor.PreprocessorException
+import ru.trolsoft.therat.riscv.RiscvRatCompiler
 import ru.trolsoft.therat.viper.ViperRatCompiler
 
 
@@ -39,7 +40,7 @@ fun printUsage() {
            -I<dir>                Add directory to include search path
            -dev=<path>            Set path to dev-files (for AVR only)
            -enc=<path>            Set path to encoding-files
-           -arch=avr|8080|8085|viper
+           -arch=avr|8080|8085|viper|riscv
                                   Set CPU architecture 
            -gcc                   Produce GCC Assembler file (for AVR only)
            -list                  Produce assembler listing
@@ -90,7 +91,7 @@ fun compile(
 }
 
 enum class Arch {
-    AVR, I8080, I8085, VIPER,
+    AVR, I8080, I8085, VIPER, RISCV,
     WRONG
 }
 data class CmdOptions(
@@ -293,6 +294,7 @@ fun compileFiles(
                 Arch.AVR -> compileAvr(src, out, outputFileDefined, gcc, devPath, encodingsPath, defines, includePaths, console, codeListHandler)
                 Arch.I8080, Arch.I8085 -> compileIntel808x(src, out, outputFileDefined, arch == Arch.I8085, encodingsPath, defines, includePaths, console, codeListHandler)
                 Arch.VIPER -> compileViper(src, out, outputFileDefined, encodingsPath, defines, includePaths, console, codeListHandler)
+                Arch.RISCV -> compileRiscv(src, out, outputFileDefined, encodingsPath, defines, includePaths, console, codeListHandler)
             }
             if (res == false) {
                 return false
@@ -463,6 +465,48 @@ fun compileViper(
 }
 
 
+fun compileRiscv(
+    src: String,
+    out: String,
+    outDefined: Boolean,
+    encodingPath: String,
+    defines: List<String>,
+    includePaths: List<String>,
+    console: ConsoleReporter,
+    codeListHandler: ((ListingRec) -> Unit)?
+) {
+    val compiler = RiscvRatCompiler(encodingPath, console).apply {
+        addIncludePaths(includePaths)
+        for (def in defines) {
+            define(def)
+        }
+        // RISC-V is little-endian; the binary image is a flat raw dump.
+        addBinaryGenerator(Endian.LITTLE)
+        addIntelHexGenerator(Endian.LITTLE)
+        addAsmListingGenerator(codeListHandler)
+        compile(src)
+    }
+
+    val outDirectiveName = compiler.getOutputName()
+    val outPath = if (outDirectiveName != null && !outDefined) {
+        Path(src).parent?.toString() + FILE_SEPARATOR + outDirectiveName
+    } else {
+        out
+    }
+    val ext = outPath.substringAfterLast('.').lowercase()
+    when (ext) {
+        "hex" -> {
+            compiler.saveHex(outPath)
+        }
+        else -> {
+            compiler.saveBinary(outPath)
+        }
+    }
+    compiler.makeListing()
+    printSizeInfo(console, compiler)
+}
+
+
 private fun detectArchFromSourceFilenames(files: List<String>): Arch? {
     var res: Arch? = null
     for (f in files) {
@@ -471,6 +515,7 @@ private fun detectArchFromSourceFilenames(files: List<String>): Arch? {
             "8080" -> Arch.I8080
             "8085" -> Arch.I8085
             "viper" -> Arch.VIPER
+            "riscv" -> Arch.RISCV
             else -> null
         }
         if (res == null) {
