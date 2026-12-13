@@ -1729,4 +1729,16 @@ class AvrCompilerTest {
         r[1] shouldBe "mov r0, r24"
         r[2] shouldBe "ret"
     }
+
+    @Test fun `byte array with const`() {
+        val r = compileCode(
+            """
+            const C1 = 1
+            const C2 = 10
+            
+            byte[] { C1, C2 }
+        """.trimIndent()
+        )
+        r shouldHaveSize 2
+    }
 }

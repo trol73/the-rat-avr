@@ -525,13 +525,14 @@ class ViperRatCompiler(
                     bytes++
                 }
 
-//                is IdentifierNode -> {
-//                    bytes += compileIdentifierDataItem(node.type, item)
-//                }
-//
-//                is BinaryOperNode -> {
-//                    bytes += compileBinaryIdentifierOpDataItem(node.type, item)
-//                }
+                is IdentifierNode -> {
+                    // consts (const X = ...) are substituted as numeric values
+                    val resolved = resolveArg(item)
+                    if (resolved !is NumberNode) {
+                        errorUnexpectedArgument(item)
+                    }
+                    bytes += compilePrimitiveDataItem(node.type, resolved)
+                }
 
                 else -> errorUnexpectedArgument(item)
             }

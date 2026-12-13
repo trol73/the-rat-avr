@@ -1646,6 +1646,11 @@ open class AvrRatCompiler(
     }
 
     private fun compileIdentifierDataItem(type: DataType, value: IdentifierNode): Int {
+        // consts (const X = ...) are substituted as numeric values
+        val resolved = resolveArg(value)
+        if (resolved is NumberNode) {
+            return compilePrimitiveDataItem(type, resolved)
+        }
         val label = findLabel(value.name) ?: errorUnexpectedArgument(value)
         val arg = ProgramMemNode(value.getLocation(), label)
         return compileDeferredNumberDataItem(type, arg)
