@@ -320,6 +320,9 @@ fun compileFiles(
             console.error(e.message!!, e.location)
             console.fatal("Compilation error!")
             return false
+        } catch (e: PreprocessorException) {
+            console.error(e.message!!, e.location)
+            console.fatal("Preprocessor error!")
         }
     }
     return true
