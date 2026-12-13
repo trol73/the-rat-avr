@@ -1737,8 +1737,10 @@ class AvrCompilerTest {
             const C2 = 10
             
             byte[] { C1, C2 }
-        """.trimIndent()
-        )
+        """.trimIndent())
+
         r shouldHaveSize 2
+        r[0] shouldBe ".db 1"
+        r[1] shouldBe ".db 10"
     }
 }
