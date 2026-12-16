@@ -21,7 +21,7 @@ internal fun ViperRatCompiler.compileIf(ifNode: IfNode) {
         node.hasEmptyThenBlock() && node.hasNotEmptyElseBlock() -> {
             compileIfWithEmptyThenBlock(node)
         }
-        node.thenBlock is CompoundStmt && node.elseBlock != null -> {
+        node.elseBlock != null -> {
             compileFullIfElse(node, node.thenBlock, node.elseBlock)
         }
         else -> {
@@ -41,7 +41,7 @@ internal fun ViperRatCompiler.compileIf(ifNode: IfNode) {
 
 private fun ViperRatCompiler.compileFullIfElse(
     node: IfNode,
-    thenBlock: CompoundStmt,
+    thenBlock: Node,
     elseBlock: Node
 ) {
     val elseLabel = resolveProcLabel("if_else", node.getLocation(), true)
@@ -111,10 +111,33 @@ private fun ViperRatCompiler.compileIfWithEmptyThenBlock(node: IfNode) {
 }
 
 
+private fun ViperRatCompiler.containsPinRef(node: Node): Boolean = when (node) {
+    is IdentifierNode -> isPinRef(node.name)
+    is PrefixOperNode -> containsPinRef(node.expression)
+    is BinaryOperNode -> containsPinRef(node.left) || containsPinRef(node.right)
+    else -> false
+}
+
+/**
+ * Resolves an if-condition. Pin references are kept as identifiers
+ * (instead of being folded into numbers) so that the leaf condition
+ * compiler can emit jps/jpc for them. Conditions without pins are
+ * resolved as usual.
+ */
+internal fun ViperRatCompiler.resolveCondArg(node: Node): Node {
+    if (!containsPinRef(node)) return resolveArg(node)
+    return when (node) {
+        is IdentifierNode -> if (isPinRef(node.name)) node else resolveArg(node)
+        is PrefixOperNode -> PrefixOperNode(node.getLocation(), node.operator, resolveCondArg(node.expression))
+        is BinaryOperNode -> BinaryOperNode(node.getLocation(), node.operator, resolveCondArg(node.left), resolveCondArg(node.right))
+        else -> resolveArg(node)
+    }
+}
+
 fun ViperRatCompiler.resolveConditionAndBreakAndContinue(ifNode: IfNode): IfNode {
     val thenBlock = tryUnpackCompoundStmt(ifNode.thenBlock)
     val elseBlock = if (ifNode.elseBlock != null ) tryUnpackCompoundStmt(ifNode.elseBlock) else ifNode.elseBlock
-    val cond = resolveArg(ifNode.cond)
+    val cond = resolveCondArg(ifNode.cond)
     val resolvedThen = when (thenBlock) {
         is BreakNode -> {
             val endLabel = getCycleEndLabel() ?: errorParentCycleNotFound(thenBlock)
@@ -152,8 +175,24 @@ fun ViperRatCompiler.resolveConditionAndBreakAndContinue(ifNode: IfNode): IfNode
 }
 
 private fun ViperRatCompiler.compileSimpleIfGoto(node: IfNode) {
-    val cond = resolveArg(node.cond)
     val label = (node.thenBlock as GotoNode).label
+
+    when (val raw = node.cond) {
+        is IdentifierNode -> if (isPinRef(raw.name)) {
+            compilePinJump("jps", pinNumber(raw.name), label, node.getLocation())
+            return
+        }
+        is PrefixOperNode -> {
+            val expr = raw.expression as? IdentifierNode
+            if (raw.operator == Operator.LOGICAL_NOT && expr != null && isPinRef(expr.name)) {
+                compilePinJump("jpc", pinNumber(expr.name), label, node.getLocation())
+                return
+            }
+        }
+        else -> {}
+    }
+
+    val cond = resolveArg(node.cond)
 
     val signed = cond is SignedCastNode
     var condition = if (cond is SignedCastNode) {

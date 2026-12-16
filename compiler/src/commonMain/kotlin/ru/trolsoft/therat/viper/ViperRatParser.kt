@@ -28,6 +28,7 @@ class ViperRatParser(
                     "typedef" -> parseTypedefStruct()
                     "const" -> nodes.add(parseConst(t))
                     "template" -> parseTemplate()
+                    "pin" -> nodes.add(parsePin(t))
                     else -> errorUnexpectedToken(t)
                 }
                 is LineCommentToken -> {
@@ -85,6 +86,20 @@ class ViperRatParser(
         }
         val procToken = nextKeyword("proc")
         return parseProc(procToken, true)
+    }
+
+    private fun parsePin(pinToken: KeywordToken): PinValueNode {
+        val loc = pinToken.location
+        val name = nextIdentifier()
+        checkOperator("=")
+        val num = nextNumber()
+        if (!eof()) {
+            val nt = nextToken()
+            if (nt !is NewLineToken && nt !is LineCommentToken && nt !is BlockCommentToken) {
+                unreadLast()
+            }
+        }
+        return PinValueNode(loc, name.name, num.value)
     }
 
     override fun parseDataType(t: DataTypeToken): DataType =

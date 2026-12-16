@@ -26,6 +26,8 @@ class ViperRatCompiler(
 ) {
     private val structures = mutableMapOf<String, StructuredData>()
     private val externalAddresses = mutableMapOf<String, Int>()
+    private val pins = mutableMapOf<String, Int>()
+    private var chipSize = 40
     private var varBaseOffset: Int = 0
 
     private var ast: ViperAstNode? = null
@@ -74,6 +76,7 @@ class ViperRatCompiler(
 
                 is ExternProcNode -> compileExternProc(node)
                 is ConstValueNode -> processConst(node)
+                is PinValueNode -> processPin(node)
 
                 else -> TODO("unexpected node: $node")
             }
@@ -96,6 +99,16 @@ class ViperRatCompiler(
 //        }
         currentProgramOffset = totalBytes
         return pendingLabel1
+    }
+
+    private fun processPin(node: PinValueNode) {
+        if (node.number !in 1..chipSize) {
+            errorWrongPinNumber(node, chipSize)
+        }
+        val panelPin =
+            if (node.number > chipSize / 2) node.number + (40 - chipSize)
+            else node.number
+        pins[node.name] = panelPin - 1
     }
 
 
@@ -141,6 +154,7 @@ class ViperRatCompiler(
         }
 
     private fun resolveIdentifierArg(arg: IdentifierNode): Node {
+        pins[arg.name]?.let { return NumberNode(arg.getLocation(), it) }
         val externalProc = externalAddresses[arg.name]
         if (externalProc != null) {
             return NumberNode(arg.getLocation(), externalProc, 16)
@@ -262,6 +276,7 @@ class ViperRatCompiler(
             is SaveregsNode -> processSaveregs(node)
 //            is BreakNode -> processBreak(node)
             is ConstValueNode -> { /* already processed */ }
+            is PinValueNode -> { /* already processed */ }
             is IdentifierNode -> errorUnexpectedExpression(node)
             else -> {
                 errorUnexpectedExpression(node)
@@ -593,6 +608,7 @@ class ViperRatCompiler(
             "org" -> processOrgDirective(node)
             "encoding" -> processEncodingDirective(node)
             "output" -> processOutputDirective(node)
+            "chip_size" -> processChipSizeDirective(node)
             else -> errorInvalidDirective(node)
         }
     }
@@ -606,6 +622,22 @@ class ViperRatCompiler(
         } else {
             TODO()
         }
+    }
+
+    private fun processChipSizeDirective(node: DirectiveNode) {
+        val args = node.args ?: errorArgumentExpected(node)
+        if (args.size != 1) {
+            errorTooManyArgumentsInDirective(node)
+        }
+        val arg = args[0]
+        if (arg !is NumberNode) {
+            errorNumberExpected(arg)
+        }
+        val n = arg.value
+        if (n !in 2..40 || n % 2 != 0) {
+            errorInvalidChipSize(node)
+        }
+        chipSize = n
     }
 
     internal fun RegisterPairNode.lowReg() =
@@ -627,6 +659,19 @@ class ViperRatCompiler(
     internal fun isKnownLabel(name: String): Boolean =
         externalAddresses.containsKey(name) || procs.containsKey(name) || labels.contains(name)
 
+    internal fun isPinRef(name: String): Boolean = name in pins
+
+    internal fun pinNumber(name: String): Int = pins[name] ?: internalError()
+
+    internal fun compilePinJump(cmd: String, pin: Int, label: String, location: SourceLocation) {
+        val cmdNode = AssemblerInstrNode(
+            location,
+            cmd,
+            listOf(NumberNode(location, pin), IdentifierNode(location, label))
+        )
+        compileAssembler(cmdNode)
+    }
+
 }
 
 internal fun errorUnsupportedMemoryLoadIndex(pair: RegisterPairNode): Nothing {
@@ -635,5 +680,13 @@ internal fun errorUnsupportedMemoryLoadIndex(pair: RegisterPairNode): Nothing {
 
 internal fun errorUnsupportedMemoryStoreIndex(pair: RegisterPairNode): Nothing {
     throw CompilerException("Memory store requires RY register pair as index", pair.getLocation())
+}
+
+internal fun errorWrongPinNumber(node: PinValueNode, chipSize: Int): Nothing {
+    throw CompilerException("Wrong pin number (1..$chipSize expected).", node.getLocation())
+}
+
+internal fun errorInvalidChipSize(node: DirectiveNode): Nothing {
+    throw CompilerException("Wrong chip size (even number, 2..40 expected).", node.getLocation())
 }
 
