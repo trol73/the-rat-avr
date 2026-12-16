@@ -27,6 +27,7 @@ class ViperRatCompiler(
     private val structures = mutableMapOf<String, StructuredData>()
     private val externalAddresses = mutableMapOf<String, Int>()
     private val pins = mutableMapOf<String, Int>()
+    private var chipSize = 40
     private var varBaseOffset: Int = 0
 
     private var ast: ViperAstNode? = null
@@ -101,10 +102,13 @@ class ViperRatCompiler(
     }
 
     private fun processPin(node: PinValueNode) {
-        if (node.number !in 1..40) {
-            errorWrongPinNumber(node)
+        if (node.number !in 1..chipSize) {
+            errorWrongPinNumber(node, chipSize)
         }
-        pins[node.name] = node.number - 1
+        val panelPin =
+            if (node.number > chipSize / 2) node.number + (40 - chipSize)
+            else node.number
+        pins[node.name] = panelPin - 1
     }
 
 
@@ -604,6 +608,7 @@ class ViperRatCompiler(
             "org" -> processOrgDirective(node)
             "encoding" -> processEncodingDirective(node)
             "output" -> processOutputDirective(node)
+            "chip_size" -> processChipSizeDirective(node)
             else -> errorInvalidDirective(node)
         }
     }
@@ -617,6 +622,22 @@ class ViperRatCompiler(
         } else {
             TODO()
         }
+    }
+
+    private fun processChipSizeDirective(node: DirectiveNode) {
+        val args = node.args ?: errorArgumentExpected(node)
+        if (args.size != 1) {
+            errorTooManyArgumentsInDirective(node)
+        }
+        val arg = args[0]
+        if (arg !is NumberNode) {
+            errorNumberExpected(arg)
+        }
+        val n = arg.value
+        if (n !in 2..40 || n % 2 != 0) {
+            errorInvalidChipSize(node)
+        }
+        chipSize = n
     }
 
     internal fun RegisterPairNode.lowReg() =
@@ -661,7 +682,11 @@ internal fun errorUnsupportedMemoryStoreIndex(pair: RegisterPairNode): Nothing {
     throw CompilerException("Memory store requires RY register pair as index", pair.getLocation())
 }
 
-internal fun errorWrongPinNumber(node: PinValueNode): Nothing {
-    throw CompilerException("Wrong pin number (1..40 expected).", node.getLocation())
+internal fun errorWrongPinNumber(node: PinValueNode, chipSize: Int): Nothing {
+    throw CompilerException("Wrong pin number (1..$chipSize expected).", node.getLocation())
+}
+
+internal fun errorInvalidChipSize(node: DirectiveNode): Nothing {
+    throw CompilerException("Wrong chip size (even number, 2..40 expected).", node.getLocation())
 }
 
