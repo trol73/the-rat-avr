@@ -1,7 +1,6 @@
 package ru.trolsoft.therat.viper.compiler
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import ru.trolsoft.compiler.compiler.CompilerException
 import kotlin.test.Test
@@ -11,7 +10,7 @@ class ErrorTest {
     @Test fun `unknown identifier in assignment`() {
         shouldThrow<CompilerException> {
             compileProc("r0 = unknown_var")
-        }.message shouldContain "Wrong expression"
+        }.message shouldContain "Unknown identifier: unknown_var"
     }
 
     @Test fun `duplicate procedure name`() {
@@ -135,7 +134,7 @@ class ErrorTest {
                     r0 = UNDEFINED_CONST
                 }
             """.trimIndent())
-        }.message shouldContain "Wrong expression"
+        }.message shouldContain "Unknown identifier: UNDEFINED_CONST"
     }
 
     @Test fun `undefined procedure call`() {
@@ -226,5 +225,19 @@ class ErrorTest {
                 }
             """.trimIndent())
         }.message shouldContain "Recursive"
+    }
+
+    @Test fun `wrong arg name`() {
+        shouldThrow<CompilerException> {
+            compileCode("""
+                inline proc pinOutput(p: r0) {
+                	syscall 0x17
+                }
+                
+                proc main() {
+                    pinOutput(unexists)
+                }
+            """.trimIndent())
+        }.message shouldContain "Unknown identifier: unexists"
     }
 }

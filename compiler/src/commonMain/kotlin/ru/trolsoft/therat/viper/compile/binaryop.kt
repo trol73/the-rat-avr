@@ -271,6 +271,9 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
                     compileAsmRegReg("mov", dest, srcReg, loc)
                 }
             }
+        src is IdentifierNode -> {
+            errorUndefinedIdentifier(src)
+        }
         else -> {
             errorWrongExpression(dest)
         }
