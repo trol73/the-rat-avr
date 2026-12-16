@@ -23,13 +23,15 @@ open class Preprocessor(
         val name: String,
         val location: SourceLocation,
         val body: List<Token>?,
-        val args: List<String>?)
+        val args: List<String>?
+    )
 
     private data class State(
         var active: Boolean,
         val parentActive: Boolean,
         var foundElse: Boolean = false,
-        var foundActive: Boolean = active)
+        var foundActive: Boolean = active
+    )
 
     private val defines = HashMap<String, Macro>()
     private val conditionStack = Stack<State>()

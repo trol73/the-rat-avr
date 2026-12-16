@@ -14,8 +14,13 @@ import ru.trolsoft.compiler.utils.ConsoleReporter
 import ru.trolsoft.therat.avr.AvrScanner
 import ru.trolsoft.therat.lang.*
 
+private const val UNEXISTS_FILE_NAME = "wrong_file_name"
+
 class TestFileLoaderStub(private val text: String) : FileLoader {
     override fun loadSource(path: String): TokenStream {
+        if (path.contains(UNEXISTS_FILE_NAME)) {
+            throw kotlinx.io.files.FileNotFoundException()
+        }
         val scanner = AvrScanner()
         val buf = Buffer().apply { write(text.toByteArray()) }
         return TokenStream(scanner.scan(path, buf).toMutableList(), path)
@@ -214,6 +219,16 @@ class PreprocessorTest {
         shouldThrow<PreprocessorException> {
             cpp.process("test.asm")
         }.message shouldBe "Wrong include syntax"
+    }
+
+    @Test fun `error include file not found`() {
+        val cpp = Preprocessor(TestFileLoaderStub("""
+            #include "$UNEXISTS_FILE_NAME"
+        """.trimIndent()), testConsole)
+
+        shouldThrow<PreprocessorException> {
+            cpp.process("test.asm")
+        }.message shouldBe "File not found: \"wrong_file_name\""
     }
 
     @Test fun `error define EOF`() {
