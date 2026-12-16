@@ -22,6 +22,9 @@ internal fun ViperRatCompiler.compileAssignOpViper(leftArg: Node, rightArg: Node
         left is RegisterPairNode -> {
             compileAssignPairTo(left, right, loc)
         }
+        left is RegisterGroupNode -> {
+            compileAssignGroupTo(left, right, loc)
+        }
         right is BinaryOperNode && right.operator == Operator.ASSIGN -> {
             compileAssignOp(right)
             compileAssignOp(left, right.left, loc)
@@ -350,6 +353,50 @@ fun ViperRatCompiler.compileAssignPairTo(dest: RegisterPairNode, right: Node, lo
             }
         }
 
+        else -> {
+            errorWrongExpression(loc)
+        }
+    }
+}
+
+fun ViperRatCompiler.compileAssignGroupTo(dest: RegisterGroupNode, right: Node, loc: SourceLocation) {
+    if (dest.size() != 2) {
+        errorWrongExpression(dest)
+    }
+    val src = if (right is VariableNode) right.toMemArrayItem() else resolveArg(right)
+    when (src) {
+        is NumberNode -> {
+            if (src.value > 0xffff) {
+                errorValueTooBig(src)
+            }
+            val high = NumberNode(loc, src.value shr 8 and 0xff, src.radix)
+            val low = NumberNode(loc, src.value and 0xff, src.radix)
+
+            compileAssignRegisterTo(dest.highReg(), high, loc)
+            compileAssignRegisterTo(dest.lowReg(), low, loc)
+        }
+        is IdentifierNode -> {
+            val name = src.name
+            if (isKnownLabel(name)) {
+                // Deferred resolution: create ProgramMemNode and split into high/low bytes
+                val labelNode = ProgramMemNode(loc, name)
+                val lowNode = BinaryOperNode(loc, Operator.AND, labelNode, NumberNode(loc, 0xff))
+                val highNode = BinaryOperNode(loc, Operator.SHR, labelNode, NumberNode(loc, 8))
+
+                compileAssignRegisterToDeferred(dest.highReg(), highNode, loc)
+                compileAssignRegisterToDeferred(dest.lowReg(), lowNode, loc)
+            } else {
+                errorUndefinedIdentifier(src)
+            }
+        }
+        is VariableNode if (src.variable.arraySize != null) -> {
+            val addr = src.variable.offset
+            val high = NumberNode(loc, addr shr 8 and 0xff, 16)
+            val low = NumberNode(loc, addr and 0xff, 16)
+
+            compileAssignRegisterTo(dest.highReg(), high, loc)
+            compileAssignRegisterTo(dest.lowReg(), low, loc)
+        }
         else -> {
             errorWrongExpression(loc)
         }

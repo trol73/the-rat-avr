@@ -726,4 +726,39 @@ class ViperCompilerTest {
         r[1] shouldBe ".db 10"
     }
 
+    @Test fun `r1_r0 = var ptr`() {
+        val r = compileCode("""
+            var a1: byte[10]
+            var a2: byte[20]
+            
+            proc main() {
+                r1.r0 = a1
+                r1.r0 = a2
+            }
+        """.trimIndent())
+        r shouldHaveSize 4
+        r[0] shouldBe "movi R1, 0"
+        r[1] shouldBe "xor R0, R0"
+        r[2] shouldBe "movi R1, 0"
+        r[3] shouldBe "movi R0, 0xA"
+    }
+
+    @Test fun `r1, r0 = var ptr`() {
+        val r = compileCode("""
+            var a1: byte[10]
+            var a2: byte[20]
+            
+            proc main() {
+                r1 = high(a1)
+                r0 = low(a1)
+                r1 = high(a2)
+                r0 = low(a2)
+            }
+        """.trimIndent())
+        r shouldHaveSize 4
+        r[0] shouldBe "movi R1, 0"
+        r[1] shouldBe "xor R0, R0"
+        r[2] shouldBe "movi R1, 0"
+        r[3] shouldBe "movi R0, 0xA"
+    }
 }

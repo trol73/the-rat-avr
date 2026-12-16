@@ -44,7 +44,8 @@ private fun ViperRatCompiler.compileLow(func: FunctionCallNode): NumberNode {
     if (func.args.size != 1) {
         errorOneArgumentExpected(func)
     }
-    val arg = calculateConst((func.args[0] as CallArgumentNode).expr)
+    val srcArg = resolveArg((func.args[0] as CallArgumentNode).expr)
+    val arg = calculateConst(srcArg)
     val res = arg and 0xff
     return NumberNode(func.getLocation(), res, 16)
 }
