@@ -7,7 +7,8 @@ import ru.trolsoft.therat.lang.Scanner
 
 private val keywords = setOf(
     "proc", "var", "extern", "if", "else", "goto", "loop", "break", "continue", "as", "do", "while",
-    "return", "use", "reuse", "inline", "saveregs", "struct", "union", "absolute", "const", "template"
+    "return", "use", "reuse", "inline", "saveregs", "struct", "union", "absolute", "const", "template",
+    "pin"
 )
 
 private val dataTypes = setOf(

@@ -26,6 +26,20 @@ class ErrorTest {
         }.message shouldContain "already defined"
     }
 
+    @Test fun `pin number out of range`() {
+        shouldThrow<CompilerException> {
+            compileCode("""
+                pin CLK = 0
+            """.trimIndent())
+        }.message shouldContain "Wrong pin number"
+
+        shouldThrow<CompilerException> {
+            compileCode("""
+                pin CLK = 41
+            """.trimIndent())
+        }.message shouldContain "Wrong pin number"
+    }
+
     @Test fun `duplicate variable name`() {
         shouldThrow<CompilerException> {
             compileCode("""
