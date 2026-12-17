@@ -314,6 +314,38 @@ class ExpressionCompilerTest {
         r.first() shouldBe "storei R3, 5"
     }
 
+    @Test fun `r1_r0 = RY`() {
+        val r = compileProc("r1.r0 = RY")
+        r shouldHaveSize 2
+        r[0] shouldBe "mov R1, R5"
+        r[1] shouldBe "mov R0, R4"
+    }
+
+    @Test fun `RY = r1_r0`() {
+        val r = compileProc("RY = r1.r0")
+        r shouldHaveSize 2
+        r[0] shouldBe "mov R5, R1"
+        r[1] shouldBe "mov R4, R0"
+    }
+
+    @Test fun `RX = RY = RZ`() {
+        val r = compileProc("RX = RY = RZ")
+        r shouldHaveSize 4
+        r[0] shouldBe "mov R5, R7"
+        r[1] shouldBe "mov R4, R6"
+        r[2] shouldBe "mov R3, R5"
+        r[3] shouldBe "mov R2, R4"
+    }
+
+    @Test fun `RX = r5_r4 = RZ`() {
+        val r = compileProc("RX = r5.r4 = RZ")
+        r shouldHaveSize 4
+        r[0] shouldBe "mov R5, R7"
+        r[1] shouldBe "mov R4, R6"
+        r[2] shouldBe "mov R3, R5"
+        r[3] shouldBe "mov R2, R4"
+    }
+
 
 //    @Test fun `RX += RY`() {
 //        val r = compileProc("RX += RY")

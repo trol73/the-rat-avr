@@ -16,6 +16,10 @@ internal fun ViperRatCompiler.compileAssignOpViper(leftArg: Node, rightArg: Node
     val left = resolveArg(leftArg)
     val right = resolveArg(rightArg)
     when {
+        right is BinaryOperNode && right.operator == Operator.ASSIGN -> {
+            compileAssignOp(right)
+            compileAssignOp(left, right.left, loc)
+        }
         left is RegisterNode -> {
             compileAssignRegisterTo(left, right, loc)
         }
@@ -24,10 +28,6 @@ internal fun ViperRatCompiler.compileAssignOpViper(leftArg: Node, rightArg: Node
         }
         left is RegisterGroupNode -> {
             compileAssignGroupTo(left, right, loc)
-        }
-        right is BinaryOperNode && right.operator == Operator.ASSIGN -> {
-            compileAssignOp(right)
-            compileAssignOp(left, right.left, loc)
         }
         left is MemArrayNode -> {
             compileAssignMemTo(left, right, loc)
@@ -352,6 +352,13 @@ fun ViperRatCompiler.compileAssignPairTo(dest: RegisterPairNode, right: Node, lo
                 compileAssignRegisterTo(dest.lowReg(), src.lowReg(), loc)
             }
         }
+        is RegisterGroupNode -> {
+            if (src.size() != 2) {
+                errorWrongExpression(src)
+            }
+            compileAssignRegisterTo(dest.highReg(), src.highReg(), loc)
+            compileAssignRegisterTo(dest.lowReg(), src.lowReg(), loc)
+        }
 
         else -> {
             errorWrongExpression(loc)
@@ -396,6 +403,10 @@ fun ViperRatCompiler.compileAssignGroupTo(dest: RegisterGroupNode, right: Node, 
 
             compileAssignRegisterTo(dest.highReg(), high, loc)
             compileAssignRegisterTo(dest.lowReg(), low, loc)
+        }
+        is RegisterPairNode -> {
+            compileAssignRegisterTo(dest.highReg(), src.highReg(), loc)
+            compileAssignRegisterTo(dest.lowReg(), src.lowReg(), loc)
         }
         else -> {
             errorWrongExpression(loc)
