@@ -137,6 +137,7 @@ class ViperCompilerTest {
         compile(ORI,  R0, 0x0F.toArg()) shouldBe 0x540F
         compile(CMPI, R0, 0x10.toArg()) shouldBe 0x5C10
         compile(ADDI, R0, 0x01.toArg()) shouldBe 0xC101
+        compile(ADCI, R0, 0x01.toArg()) shouldBe 0xD201
         compile(XORI, R0, 0xFF.toArg()) shouldBe 0xC4FF
         compile(SBCI, R0, 0x02.toArg()) shouldBe 0xC702
         compile(ANDI, R0, 0x01.toArg()) shouldBe 0xD101

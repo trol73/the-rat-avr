@@ -3,7 +3,7 @@ package ru.trolsoft.therat.arch.viper
 private val instructions = setOf(
     "mov", "movi", "nop",
     "add", "adc", "sub", "sbc", "and", "or", "xor", "cmp",
-    "subi", "ori", "cmpi", "addi", "xori", "sbci", "andi",
+    "subi", "ori", "cmpi", "addi", "adci", "xori", "sbci", "andi",
     "inc", "dec", "push", "pop",
     "loadi", "storei", "load", "store", "not", "in", "out",
     "ror", "lsr", "ret", "rol", "lsl",

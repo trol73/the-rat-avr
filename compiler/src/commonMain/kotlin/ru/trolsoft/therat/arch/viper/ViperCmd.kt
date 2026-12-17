@@ -92,6 +92,12 @@ enum class ViperCmd(
 
         override fun size(vararg args: AsmArg): Int = 2
     },
+    ADCI(ArgType.REG, ArgType.CONST) {
+        override fun compile(out: CompilerOutput, vararg args: AsmArg) =
+            compileImmCmd(0xD2, out, *args)
+
+        override fun size(vararg args: AsmArg): Int = 2
+    },
     SUBI(ArgType.REG, ArgType.CONST) {
         override fun compile(out: CompilerOutput, vararg args: AsmArg) =
             compileImmCmd(0x48, out, *args)
