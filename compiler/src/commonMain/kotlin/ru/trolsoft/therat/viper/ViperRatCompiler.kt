@@ -147,7 +147,7 @@ class ViperRatCompiler(
             Operator.SHL_ASSIGN -> compileShiftAssignOp(binop)
             Operator.SHR_ASSIGN -> compileShiftAssignOp(binop)
             Operator.MUL_ASSIGN -> compileMulAssignOp(binop)
-//        Operator.ARROW_LEFT -> compileArrowLeftOp(binop)
+            Operator.ARROW_LEFT -> compileArrowLeftOp(binop)
             Operator.ARROW_RIGHT -> compileArrowRightOp(binop)
 
             else -> errorWrongExpression(binop)

@@ -69,5 +69,10 @@ fun compileHex(code: String): String {
     }
 }
 
+fun compileCodeCheck(code: String): List<String> {
+    compileHex(code)
+    return compileCode(code)
+}
+
 fun compileProc(procBody: String) = compileCode("proc main() {\n$procBody\n}")
 fun compileHexProc(procBody: String) = compileHex("proc main() {\n$procBody\n}")

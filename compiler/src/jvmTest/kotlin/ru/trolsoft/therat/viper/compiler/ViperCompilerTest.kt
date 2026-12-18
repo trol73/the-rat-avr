@@ -761,4 +761,61 @@ class ViperCompilerTest {
         r[2] shouldBe "movi R1, 0"
         r[3] shouldBe "movi R0, 0xA"
     }
+
+
+    @Test fun `r7_r6 move r3_r2 + ptr`() {
+        val r = compileCodeCheck("""
+            var a1: byte[300]
+            var a2: byte[10]
+            
+            proc main() {
+                r7.r6 <- r3.r2 + a2            
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 6
+        r[0] shouldBe "mov R0, R2"
+        r[1] shouldBe "addi R0, 44"
+        r[2] shouldBe "mov R6, R0"
+        r[3] shouldBe "mov R0, R3"
+        r[4] shouldBe "adci R0, 1"
+        r[5] shouldBe "mov R7, R0"
+    }
+
+    @Test fun `RZ move RX + ptr`() {
+        val r = compileCodeCheck("""
+            var a1: byte[300]
+            var a2: byte[10]
+            
+            proc main() {
+                RZ <- RX + a2            
+            }
+        """.trimIndent())
+        r shouldHaveSize 6
+        r[0] shouldBe "mov R0, R2"
+        r[1] shouldBe "addi R0, 44"
+        r[2] shouldBe "mov R6, R0"
+        r[3] shouldBe "mov R0, R3"
+        r[4] shouldBe "adci R0, 1"
+        r[5] shouldBe "mov R7, R0"
+    }
+
+    @Test fun `RZ move ptr + RX`() {
+        val r = compileCodeCheck("""
+            var a1: byte[300]
+            var a2: byte[10]
+            
+            proc main() {
+                RZ <- a2 + RX            
+            }
+        """.trimIndent())
+        r shouldHaveSize 6
+        r[0] shouldBe "mov R0, R2"
+        r[1] shouldBe "addi R0, 44"
+        r[2] shouldBe "mov R6, R0"
+        r[3] shouldBe "mov R0, R3"
+        r[4] shouldBe "adci R0, 1"
+        r[5] shouldBe "mov R7, R0"
+    }
+
 }

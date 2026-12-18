@@ -434,6 +434,125 @@ private fun ViperRatCompiler.compileAssignRegistersToBinaryOp(reg: Node, binop: 
     }
 }
 
+/**
+ * Compiles the `<-` operator: an assignment to a register pair/group whose value is
+ * computed through the scratch register R0 (R0's previous value is clobbered).
+ */
+internal fun ViperRatCompiler.compileArrowLeftOp(binop: BinaryOperNode) {
+    val dest = resolveArg(binop.left)
+    val right = resolveArg(binop.right)
+    if (right is BinaryOperNode && right.operator != Operator.ASSIGN) {
+        val simplified = simplifyBinaryOp(right)
+        if (simplified is BinaryOperNode && dest.isRegBasedPair()) {
+            compileArrowLeftBinaryOpToPair(dest, simplified, binop.getLocation())
+        } else {
+            compileAssignOpViper(dest, simplified, binop.getLocation())
+        }
+    } else {
+        compileAssignOpViper(dest, right, binop.getLocation())
+    }
+}
+
+private fun ViperRatCompiler.regBasedPairRegs(node: Node): Pair<RegisterNode, RegisterNode> = when (node) {
+    is RegisterPairNode -> node.highReg() to node.lowReg()
+    is RegisterGroupNode -> node.highReg() to node.lowReg()
+    else -> errorWrongExpression(node)
+}
+
+private fun ViperRatCompiler.compileArrowLeftBinaryOpToPair(dest: Node, binop: BinaryOperNode, loc: SourceLocation) {
+    // Collect the left spine of the operation chain (innermost first)
+    val spine = ArrayList<BinaryOperNode>()
+    var cur = binop
+    while (true) {
+        spine.add(cur)
+        val left = resolveArg(cur.left)
+        if (left is BinaryOperNode) {
+            cur = left
+        } else {
+            break
+        }
+    }
+    spine.reverse()
+
+    var base = resolveArg(spine[0].left)
+    if (spine.size == 1) {
+        val left = resolveArg(spine[0].left)
+        val operand = resolveArg(spine[0].right)
+        // When the right operand is register-based, it serves as the base
+        // and the left operand is added to it; otherwise the left operand is the base.
+        if (operand.isRegBasedPair()) {
+            base = operand
+            spine[0] = BinaryOperNode(spine[0].getLocation(), spine[0].operator, operand, left)
+        }
+    }
+
+    val (destHigh, destLow) = regBasedPairRegs(dest)
+    val (baseHigh, baseLow) = regBasedPairRegs(base)
+    val r0 = RegisterNode(loc, "R0")
+
+    // Low byte: R0 = baseLow (+/-) operands, then store to the low byte of dest
+    if (baseLow.reg != r0.reg) {
+        compileAsmRegReg("mov", r0, baseLow, loc)
+    }
+    for (op in spine) {
+        compileArrowLeftOpR0(r0, op, lowByte = true, loc)
+    }
+    if (destLow.reg != r0.reg) {
+        compileAsmRegReg("mov", destLow, r0, loc)
+    }
+
+    // High byte: R0 = baseHigh (+/-) operands with carry, then store to the high byte of dest
+    if (baseHigh.reg != r0.reg) {
+        compileAsmRegReg("mov", r0, baseHigh, loc)
+    }
+    for (op in spine) {
+        compileArrowLeftOpR0(r0, op, lowByte = false, loc)
+    }
+    if (destHigh.reg != r0.reg) {
+        compileAsmRegReg("mov", destHigh, r0, loc)
+    }
+}
+
+private fun ViperRatCompiler.compileArrowLeftOpR0(r0: RegisterNode, op: BinaryOperNode, lowByte: Boolean, loc: SourceLocation) {
+    val operand = resolveArg(op.right)
+    val sub = op.operator == Operator.MINUS
+    val regLowCmd = if (sub) "sub" else "add"
+    val regHighCmd = if (sub) "sbc" else "adc"
+    when (operand) {
+        is RegisterPairNode -> {
+            val reg = if (lowByte) operand.lowReg() else operand.highReg()
+            compileAsmRegReg(if (lowByte) regLowCmd else regHighCmd, r0, reg, loc)
+        }
+        is RegisterGroupNode if operand.size() == 2 -> {
+            val reg = if (lowByte) operand.lowReg() else operand.highReg()
+            compileAsmRegReg(if (lowByte) regLowCmd else regHighCmd, r0, reg, loc)
+        }
+        is NumberNode -> {
+            val value = operand.value
+            val byte = if (lowByte) value and 0xff else (value shr 8) and 0xff
+            val cmd = when {
+                lowByte && sub -> "subi"
+                lowByte -> "addi"
+                sub -> "sbci"
+                else -> "adci"
+            }
+            compileAsmRegNum(cmd, r0, byte, loc)
+        }
+        is VariableNode -> {
+            val addr = operand.variable.offset
+            val byte = if (lowByte) addr and 0xff else (addr shr 8) and 0xff
+            val cmd = when {
+                lowByte && sub -> "subi"
+                lowByte -> "addi"
+                sub -> "sbci"
+                else -> "adci"
+            }
+            compileAsmRegNum(cmd, r0, byte, loc)
+        }
+        else -> errorWrongExpression(operand)
+    }
+}
+
 
 internal fun ViperRatCompiler.compileAssignNodeToRegister(left: Node, reg: RegisterNode, loc: SourceLocation) {
     val dest = if (left is VariableNode) left.toMemArrayItem() else left
@@ -485,9 +604,6 @@ fun ViperRatCompiler.compilePlusMinusAssignOp(left: Node, right: Node, loc: Sour
                     signed == 1 -> compileAsmReg("inc", left, loc)
                     signed == -1 -> compileAsmReg("dec", left, loc)
                     else -> {
-//                        if (!left.isR0()) {
-//                            error
-//                        }
                         if (!left.isR0()) {
                             errorUnsupportedOperation(left)
                         } else if (minus) {
@@ -523,8 +639,6 @@ fun ViperRatCompiler.compilePlusMinusAssignOp(left: Node, right: Node, loc: Sour
 //
 //        }
 //    } else if (left is RegisterPairNode) {
-
-//        compileAsmPair("dad", right, loc)
     } else if (left is RegisterNode && right is BinaryOperNode) {
         val simplified = simplifyBinaryOp(right)
         if (simplified is BinaryOperNode) {
@@ -634,4 +748,5 @@ internal fun errorWrongPortOffset(node: NumberNode): Nothing {
 private val lowerRegsSet = setOf("R0", "R1", "R2", "R3")
 internal fun Node.isR0() = this is RegisterNode && this.reg.uppercase() == "R0"
 internal fun Node.isLowerReg() = this is RegisterNode && this.reg.uppercase() in lowerRegsSet
+internal fun Node.isRegBasedPair() = this is RegisterPairNode || (this is RegisterGroupNode && size() == 2)
 
