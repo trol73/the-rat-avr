@@ -77,8 +77,6 @@ fun compile(
         console.error(e.message!!, e.location)
     } catch (e: IOException) {
         console.fatal(e.message ?: "File not found")
-    } catch (e: LexerException) {
-        console.error(e.message!!, e.location)
     } catch (e: AsmCompileException) {
         console.fatal(e.message!!)
         console.stderr.println()
@@ -325,6 +323,9 @@ fun compileFiles(
         } catch (e: PreprocessorException) {
             console.error(e.message!!, e.location)
             console.fatal("Preprocessor error!")
+        } catch (e: LexerException) {
+            console.error(e.message!!, e.location)
+            console.fatal("Compilation error!")
         }
     }
     return true
