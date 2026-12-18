@@ -39,7 +39,7 @@ fun main(args : Array<String>) {
     var oz = true
     var ochains = true
     var oincdec = true
-    for (i in 0 until args.size) {
+    for (i in args.indices) {
         val arg = args[i]
         when {
             arg.startsWith("-offset=", true) -> {

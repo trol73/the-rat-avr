@@ -77,6 +77,8 @@ fun compile(
         console.error(e.message!!, e.location)
     } catch (e: IOException) {
         console.fatal(e.message ?: "File not found")
+    } catch (e: LexerException) {
+        console.error(e.message!!, e.location)
     } catch (e: AsmCompileException) {
         console.fatal(e.message!!)
         console.stderr.println()
