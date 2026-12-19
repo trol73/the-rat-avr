@@ -240,4 +240,16 @@ class ErrorTest {
             """.trimIndent())
         }.message shouldContain "Unknown identifier: unexists"
     }
+
+    @Test fun `r1 = mem(Z)`() {
+        shouldThrow<CompilerException> {
+            compileProc("r1 = mem[Z]")
+        }.message shouldContain "Memory load requires RZ register pair as index"
+    }
+
+    @Test fun `r1 = mem(RX)`() {
+        shouldThrow<CompilerException> {
+            compileProc("r1 = mem[RX]")
+        }.message shouldContain "Memory load requires RZ register pair as index"
+    }
 }

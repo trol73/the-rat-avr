@@ -185,7 +185,6 @@ private fun ViperRatCompiler.compileAssignIndexedMemToReg(index: Node, src: Node
 }
 
 internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right: Node, loc: SourceLocation) {
-//    val src = if (right is VariableNode) right.toMemArrayItem() else resolveArg(right)
     val src = resolveArg(right)
     when {
         src is NumberNode -> {
@@ -230,6 +229,7 @@ internal fun ViperRatCompiler.compileAssignRegisterTo(dest: RegisterNode, right:
                 isRegWithOptionalIncOrDec(index) -> {
                     compileAssignRegToMem(dest, index, loc)
                 }
+                index is IdentifierNode -> errorUnsupportedMemoryLoadIndex(index)
                 else -> errorWrongExpression(src)
             }
         }
@@ -306,6 +306,7 @@ private fun ViperRatCompiler.compileAssignRegToMem(dest: RegisterNode, index: No
             val cmd = if (index.operator == Operator.INC) "inc" else "dec"
             compileAsmPair(cmd, pair, loc)
         }
+        else -> errorUnsupportedMemoryLoadIndex(index)
     }
 }
 

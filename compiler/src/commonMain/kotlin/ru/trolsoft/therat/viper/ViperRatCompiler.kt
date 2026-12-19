@@ -674,7 +674,7 @@ class ViperRatCompiler(
 
 }
 
-internal fun errorUnsupportedMemoryLoadIndex(pair: RegisterPairNode): Nothing {
+internal fun errorUnsupportedMemoryLoadIndex(pair: Node): Nothing {
     throw CompilerException("Memory load requires RZ register pair as index", pair.getLocation())
 }
 
