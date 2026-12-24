@@ -446,11 +446,26 @@ internal fun ViperRatCompiler.compileArrowLeftOp(binop: BinaryOperNode) {
         val simplified = simplifyBinaryOp(right)
         if (simplified is BinaryOperNode && dest.isRegBasedPair()) {
             compileArrowLeftBinaryOpToPair(dest, simplified, binop.getLocation())
+        } else if (simplified is BinaryOperNode && dest is RegisterNode) {
+            compileArrowLeftBinaryOpToReg(dest, simplified, binop.getLocation())
         } else {
             compileAssignOpViper(dest, simplified, binop.getLocation())
         }
     } else {
         compileAssignOpViper(dest, right, binop.getLocation())
+    }
+}
+
+/**
+ * Compiles `<-` whose destination is a single register and whose value is a binary
+ * operation: the operation is evaluated into the scratch register R0 (R0's previous
+ * value is clobbered and is not preserved), then R0 is moved into the destination.
+ */
+private fun ViperRatCompiler.compileArrowLeftBinaryOpToReg(dest: RegisterNode, binop: BinaryOperNode, loc: SourceLocation) {
+    val r0 = RegisterNode(loc, "R0")
+    compileAssignOpViper(r0, binop, loc)
+    if (dest.reg != r0.reg) {
+        compileAsmRegReg("mov", dest, r0, loc)
     }
 }
 

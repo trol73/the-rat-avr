@@ -346,7 +346,29 @@ class ExpressionCompilerTest {
         r[3] shouldBe "mov R2, R4"
     }
 
+    @Test fun `r5 move r5 and 0x0f`() {
+        val r = compileProc("r5 <- r5 & 0x0f")
+        r shouldHaveSize 3
+        r[0] shouldBe "mov R0, R5"
+        r[1] shouldBe "andi R0, 0xF"
+        r[2] shouldBe "mov R5, R0"
+    }
 
+    @Test fun `r6 move r6 or 0x0f`() {
+        val r = compileProc("r6 <- r6 | 0x0f")
+        r shouldHaveSize 3
+        r[0] shouldBe "mov R0, R6"
+        r[1] shouldBe "ori R0, 0xF"
+        r[2] shouldBe "mov R6, R0"
+    }
+
+    @Test fun `r7 move r6 xor 0x0f`() {
+        val r = compileProc("r7 <- r6 ^ 0x0f")
+        r shouldHaveSize 3
+        r[0] shouldBe "mov R0, R6"
+        r[1] shouldBe "xori R0, 0xF"
+        r[2] shouldBe "mov R7, R0"
+    }
 //    @Test fun `RX += RY`() {
 //        val r = compileProc("RX += RY")
 //        r shouldHaveSize 1
