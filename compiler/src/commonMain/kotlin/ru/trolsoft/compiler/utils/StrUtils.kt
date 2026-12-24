@@ -1,9 +1,5 @@
 package ru.trolsoft.compiler.utils
 
-import kotlin.collections.get
-import kotlin.collections.set
-import kotlin.toString
-
 private val HEX_CHAR_ARRAY = "0123456789ABCDEF".toCharArray()
 private val HEX_BYTE_STRINGS = arrayOfNulls<String>(256)
 private val STRING_OF_ZERO = arrayOf("", "0", "00", "000", "0000", "00000", "000000", "0000000", "00000000", "000000000", "0000000000")

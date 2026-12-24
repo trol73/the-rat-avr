@@ -511,6 +511,275 @@ class BinaryFileGeneratorTest {
         val output = stream.readByteArray().decodeToString()
         output shouldBe ":080000000055AAFF12345678E6\n" + ":00000001FF\n"
     }
+
+    @Test
+    fun `generate C array format simple`() {
+        val gen = BinaryFileGenerator(Endian.LITTLE, OutputFormat.C_ARRAY, arrayName = "data").apply {
+            addByte(0x01, dummyLocation)
+            addByte(0x02, dummyLocation)
+            addByte(0x03, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {\n\t0x01, 0x02, 0x03\n};"
+    }
+
+    @Test
+    fun `generate C array format with line breaks`() {
+        val gen = BinaryFileGenerator(Endian.LITTLE, OutputFormat.C_ARRAY, arrayName = "data").apply {
+            for (i in 0 until 18) {
+                addByte(i, dummyLocation)
+            }
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        val expected = "const uint8_t data[] = {\n\t0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,\n\t0x10, 0x11\n};"
+        output shouldBe expected
+    }
+
+    @Test
+    fun `generate C array format with custom columns`() {
+        val gen = BinaryFileGenerator(
+            Endian.LITTLE,
+            OutputFormat.C_ARRAY,
+            arrayName = "data",
+            columns = 4
+        ).apply {
+            for (i in 0 until 10) {
+                addByte(i, dummyLocation)
+            }
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        val expected = "const uint8_t data[] = {\n\t0x00, 0x01, 0x02, 0x03,\n\t0x04, 0x05, 0x06, 0x07,\n\t0x08, 0x09\n};"
+        output shouldBe expected
+    }
+
+    @Test
+    fun `generate C array format with fill empty`() {
+        val gen = BinaryFileGenerator(
+            Endian.LITTLE,
+            OutputFormat.C_ARRAY,
+            arrayName = "data",
+            fillEmpty = 0xFF
+        ).apply {
+            org(0x100)
+            addByte(0x01, dummyLocation)
+            addByte(0x02, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        // 256 fill bytes with line breaks every 16 bytes + 2 data bytes
+        val expected = StringBuilder().apply {
+            append("const uint8_t data[] = {\n\t")
+            for (i in 0 until 256) {
+                if (i > 0 && i % 16 == 0) {
+                    append(",\n\t")
+                } else if (i > 0) {
+                    append(", ")
+                }
+                append("0xFF")
+            }
+            append(",\n\t0x01, 0x02\n};")
+        }.toString()
+        output shouldBe expected
+    }
+
+    @Test
+    fun `generate C array format with start offset`() {
+        val gen = BinaryFileGenerator(
+            Endian.LITTLE,
+            OutputFormat.C_ARRAY,
+            arrayName = "data",
+            startOffset = 2
+        ).apply {
+            addByte(0xAA, dummyLocation)
+            addByte(0xBB, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {\n\t0xAA, 0xBB\n};"
+    }
+
+    @Test
+    fun `generate C array format with word data little endian`() {
+        val gen = BinaryFileGenerator(Endian.LITTLE, OutputFormat.C_ARRAY, arrayName = "data").apply {
+            addWord(0x1234, dummyLocation)
+            addWord(0x5678, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {\n\t0x34, 0x12, 0x78, 0x56\n};"
+    }
+
+    @Test
+    fun `generate C array format with word data big endian`() {
+        val gen = BinaryFileGenerator(Endian.BIG, OutputFormat.C_ARRAY, arrayName = "data").apply {
+            addWord(0x1234, dummyLocation)
+            addWord(0x5678, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {\n\t0x12, 0x34, 0x56, 0x78\n};"
+    }
+
+    @Test
+    fun `generate C array format with dword data little endian`() {
+        val gen = BinaryFileGenerator(Endian.LITTLE, OutputFormat.C_ARRAY, arrayName = "data").apply {
+            addDword(0x12345678, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {\n\t0x78, 0x56, 0x34, 0x12\n};"
+    }
+
+    @Test
+    fun `generate C array format with dword data big endian`() {
+        val gen = BinaryFileGenerator(Endian.BIG, OutputFormat.C_ARRAY, arrayName = "data").apply {
+            addDword(0x12345678, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {\n\t0x12, 0x34, 0x56, 0x78\n};"
+    }
+
+    @Test
+    fun `generate C array format with org directive`() {
+        val gen = BinaryFileGenerator(Endian.LITTLE, OutputFormat.C_ARRAY, arrayName = "data").apply {
+            addByte(0x01, dummyLocation)
+            addByte(0x02, dummyLocation)
+            org(5)
+            addByte(0x03, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {\n\t0x01, 0x02, 0x00, 0x00, 0x00, 0x03\n};"
+    }
+
+    @Test
+    fun `generate C array format with hex values uppercase`() {
+        val gen = BinaryFileGenerator(Endian.LITTLE, OutputFormat.C_ARRAY, arrayName = "data").apply {
+            addByte(0xAB, dummyLocation)
+            addByte(0xCD, dummyLocation)
+            addByte(0xEF, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {\n\t0xAB, 0xCD, 0xEF\n};"
+    }
+
+    @Test
+    fun `generate C array format with all byte values`() {
+        val gen = BinaryFileGenerator(
+            Endian.LITTLE,
+            OutputFormat.C_ARRAY,
+            arrayName = "data",
+            columns = 8
+        ).apply {
+            addByte(0x00, dummyLocation)
+            addByte(0xFF, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {\n\t0x00, 0xFF\n};"
+    }
+
+    @Test
+    fun `generate C array format empty generator`() {
+        val gen = BinaryFileGenerator(Endian.LITTLE, OutputFormat.C_ARRAY, arrayName = "data")
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {};"
+    }
+
+    @Test
+    fun `generate C array format single byte`() {
+        val gen = BinaryFileGenerator(Endian.LITTLE, OutputFormat.C_ARRAY, arrayName = "data").apply {
+            addByte(0x42, dummyLocation)
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        output shouldBe "const uint8_t data[] = {\n\t0x42\n};"
+    }
+
+    @Test
+    fun `generate C array format exactly one line`() {
+        val gen = BinaryFileGenerator(Endian.LITTLE, OutputFormat.C_ARRAY, arrayName = "data").apply {
+            for (i in 0 until 16) {
+                addByte(i, dummyLocation)
+            }
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        val expected = "const uint8_t data[] = {\n\t0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,\n};"
+        output shouldBe expected
+    }
+
+    @Test
+    fun `generate C array format multiple lines`() {
+        val gen = BinaryFileGenerator(
+            Endian.LITTLE,
+            OutputFormat.C_ARRAY,
+            arrayName = "data",
+            columns = 8
+        ).apply {
+            for (i in 0 until 24) {
+                addByte(i, dummyLocation)
+            }
+        }
+
+        val stream = Buffer()
+        gen.write(stream)
+
+        val output = stream.readByteArray().decodeToString()
+        val expected = "const uint8_t data[] = {\n\t0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,\n\t0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,\n\t0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,\n};"
+        output shouldBe expected
+    }
 }
 
 // Helper function for string containment

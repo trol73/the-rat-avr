@@ -11,7 +11,8 @@ import ru.trolsoft.compiler.utils.hexWord
 
 enum class OutputFormat {
     BINARY,
-    INTEL_HEX
+    INTEL_HEX,
+    C_ARRAY
 }
 
 open class BinaryFileGenerator(
@@ -19,7 +20,9 @@ open class BinaryFileGenerator(
     private val format: OutputFormat,
     private val fillEmpty: Int = 0,
     private val intelHexWidth: Int = 16,
-    private var startOffset: Int = 0
+    private var startOffset: Int = 0,
+    private val columns: Int = 16,
+    private val arrayName: String = "data"
 ) : Generator(), LabelResolver {
 
     val list = AsmList()
@@ -68,6 +71,7 @@ open class BinaryFileGenerator(
         when (format) {
             OutputFormat.BINARY -> out.saveToBinaryFile(sink, fillEmpty, startOffset)
             OutputFormat.INTEL_HEX -> out.saveToIntelHex(sink, intelHexWidth)
+            OutputFormat.C_ARRAY -> out.saveToCArrayFile(sink, fillEmpty, arrayName, startOffset, columns)
         }
     }
 

@@ -112,4 +112,13 @@ class BinaryOutput(
         }
         pages.sortBy { it.startAddress }
     }
+
+    fun isEmpty(): Boolean {
+        for (page in pages) {
+            if (page.size > 0) {
+                return false
+            }
+        }
+        return true
+    }
 }
