@@ -244,14 +244,14 @@ class AvrRatParser(
     private fun parseFuncCallWithResult(cmd: AssemblerToken): Node {
         // Parse: rcall/call func() -> (name: reg, ...) or rcall/call func() -> reg
         val funcName = nextIdentifier()
-        
+
         // Check for optional () after function name
         skipWhitespace()
         val openBracket = nextToken()
-        
+
         val funcArgs = mutableListOf<Node>()
         var hasParens = false
-        
+
         if (openBracket.isBracket('(')) {
             hasParens = true
             // Parse function arguments if present
@@ -281,7 +281,7 @@ class AvrRatParser(
         } else {
             IdentifierNode(loc, funcName.name)
         }
-        
+
         // Check for -> dest (only if next meaningful token is ->)
         val arrowToken = nextToken()
         val resultExpr = if (hasParens && arrowToken is OperatorToken && arrowToken.name == "->") {
@@ -301,13 +301,13 @@ class AvrRatParser(
             unreadLast()
             null
         }
-        
+
         val arg = if (resultExpr != null) {
             BinaryOperNode(loc, Operator.ARROW_RIGHT, funcOrLabel, resultExpr)
         } else {
             funcOrLabel
         }
-        
+
         return AssemblerInstrNode(loc, cmd.name, listOf(arg))
     }
 
@@ -315,11 +315,11 @@ class AvrRatParser(
         // Parse: (name: reg, ...) as a list of CallArgumentNode
         var t = nextToken()
         val destinations = mutableListOf<CallArgumentNode>()
-        
+
         if (t.isBracket(')')) {
             return CompoundStmt(destinations)
         }
-        
+
         unreadLast()
         while (true) {
             val nameToken = nextToken()
@@ -332,7 +332,7 @@ class AvrRatParser(
             } else {
                 errorIdentifierExpected(nameToken)
             }
-            
+
             t = nextToken()
             if (t.isBracket(')')) {
                 break
@@ -341,7 +341,7 @@ class AvrRatParser(
                 errorCharExpected(')', t)
             }
         }
-        
+
         return if (destinations.size == 1) {
             destinations[0]
         } else {

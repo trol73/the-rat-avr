@@ -23,7 +23,7 @@ abstract class Parser(val stream: TokenStream) {
             errorUnexpectedEof(stream)
         }
         val t = stream.nextToken()
-        return if (t is NewLineToken || t is LineCommentToken || t is BlockCommentToken) {
+        return if (t is NewLineToken || t is LineCommentToken) {
             nextMeaningToken()
         } else {
             t
@@ -40,7 +40,7 @@ abstract class Parser(val stream: TokenStream) {
 
     protected fun nextIdentifierMultiline(): IdentifierToken {
         val t = nextToken()
-        if (t is LineCommentToken || t is NewLineToken || t is BlockCommentToken) {
+        if (t is LineCommentToken || t is NewLineToken) {
             return nextIdentifierMultiline()
         } else if (t !is IdentifierToken) {
             errorIdentifierExpected(t)
@@ -256,10 +256,10 @@ abstract class Parser(val stream: TokenStream) {
                 LabelNode(t.location, t.name, true)
             }
 
-//            t is BlockCommentToken -> {
-//
-//            }
-            t is NewLineToken || t is LineCommentToken || t is BlockCommentToken -> {
+            t is BlockCommentToken -> {
+                parsePrimary()
+            }
+            t is NewLineToken || t is LineCommentToken -> {// || t is BlockCommentToken -> {
                 parsePrimary()
             }
             t is CharLiteralToken -> {
@@ -605,12 +605,8 @@ abstract class Parser(val stream: TokenStream) {
         if (eof()) {
             return IfNode(ifToken.location, cond, thenCode, null)
         }
-        // The `else` lookahead may consume two tokens (a newline and the token after it,
-        // e.g. a block comment). A single unreadLast() can only push one token back,
-        // so save/restore the whole stream state to avoid dropping tokens.
-        val state = stream.saveState()
         val elseToken = nextToken()
-        val elseToken2 = if (elseToken is NewLineToken && !eof()) nextToken() else null
+        val elseToken2 = if ((elseToken is NewLineToken || elseToken is BlockCommentToken) && !eof()) nextToken() else null
 
         return if (elseToken.isKeyword("else") || elseToken2 != null && elseToken2.isKeyword("else")) {
             val t = nextToken()
@@ -622,7 +618,7 @@ abstract class Parser(val stream: TokenStream) {
             }
             IfNode(ifToken.location, cond, thenCode, elseCode)
         } else {
-            stream.restoreState(state)
+            unreadLast()
             IfNode(ifToken.location, cond, thenCode, null)
         }
     }
@@ -688,7 +684,7 @@ abstract class Parser(val stream: TokenStream) {
             return AssemblerInstrNode(cmd.location, cmd.name, null)
         }
         val next = nextToken()
-        if (next is NewLineToken || next is LineCommentToken || next is BlockCommentToken) {
+        if (next is NewLineToken || next is LineCommentToken) {
             return AssemblerInstrNode(cmd.location, cmd.name, null)
         }
         unreadLast()
@@ -703,7 +699,7 @@ abstract class Parser(val stream: TokenStream) {
                 return AssemblerInstrNode(cmd.location, cmd.name, args)
             }
             val next2 = nextToken()
-            if (next2 is NewLineToken || next2 is LineCommentToken || next2 is BlockCommentToken) {
+            if (next2 is NewLineToken || next2 is LineCommentToken) {
                 return AssemblerInstrNode(cmd.location, cmd.name, args)
             }
             if (commaExpected) {

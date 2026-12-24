@@ -628,25 +628,25 @@ abstract class RatParser(
         val arrayArgName = args.keys.firstOrNull { name ->
             (args[name] as? GroupToken)?.tokens?.firstOrNull()?.isBracket('[') == true
         }
-        
+
         return if (arrayArgName != null) {
             // Expand arrays into multiple template instantiations
-            val allArrayArgs = args.filterValues { 
-                (it as? GroupToken)?.tokens?.firstOrNull()?.isBracket('[') == true 
+            val allArrayArgs = args.filterValues {
+                (it as? GroupToken)?.tokens?.firstOrNull()?.isBracket('[') == true
             }
             val arrayElements = allArrayArgs.mapValues { (_, token) ->
                 extractArrayElements((token as GroupToken).tokens)
             }
-            
+
             // Verify all arrays have the same length
             val expectedLength = arrayElements.values.first().size
             for ((name, elements) in arrayElements) {
                 if (elements.size != expectedLength) {
-                    throw ParserException("Template array argument '$name' has ${elements.size} elements, but '${allArrayArgs.keys.first()}' has $expectedLength elements", 
+                    throw ParserException("Template array argument '$name' has ${elements.size} elements, but '${allArrayArgs.keys.first()}' has $expectedLength elements",
                         template.getLocation())
                 }
             }
-            
+
             val result = mutableListOf<Token>()
             for (i in 0 until expectedLength) {
                 // Build per-iteration args
@@ -670,7 +670,7 @@ abstract class RatParser(
             generateTemplateTokens(template, args)
         }
     }
-    
+
     /**
      * Substitute ${varName} tokens in a GroupToken with values from the array.
      * For example, if token is "r${varName}" and num[i] = 24, returns "r24".
@@ -696,7 +696,7 @@ abstract class RatParser(
                 substituted.add(t)
             }
         }
-        
+
         // Join all tokens into a single identifier
         val joinedName = substituted.joinToString("") { it.str() }
         val firstToken = substituted.first()
@@ -716,7 +716,7 @@ abstract class RatParser(
             }
         }
     }
-    
+
     private fun extractArrayElements(tokens: List<Token>): List<MutableList<Token>> {
         val elements = mutableListOf<MutableList<Token>>()
         val current = mutableListOf<Token>()
@@ -761,7 +761,7 @@ abstract class RatParser(
         }
         return elements
     }
-    
+
     private fun generateTemplateTokens(template: TemplateNode, args: Map<String, Token>): MutableList<Token> {
         val tokens = mutableListOf<Token>()
         for (t in template.body) {
