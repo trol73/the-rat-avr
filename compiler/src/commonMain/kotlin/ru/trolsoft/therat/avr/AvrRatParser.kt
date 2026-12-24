@@ -356,7 +356,7 @@ class AvrRatParser(
                 break
             }
             val next = nextToken()
-            if (next is NewLineToken || next is LineCommentToken) {
+            if (next is NewLineToken || next is LineCommentToken || next is BlockCommentToken) {
                 break
             }
             if (next.isBracket('}')) {

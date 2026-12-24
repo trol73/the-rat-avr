@@ -469,7 +469,7 @@ abstract class RatParser(
                     items.add(node)
                     var commaOrEnd = nextToken()
                     var endLine = false
-                    while (commaOrEnd is NewLineToken || commaOrEnd is LineCommentToken) {
+                    while (commaOrEnd is NewLineToken || commaOrEnd is LineCommentToken || commaOrEnd is BlockCommentToken) {
                         commaOrEnd = nextToken()
                         endLine = true
                     }

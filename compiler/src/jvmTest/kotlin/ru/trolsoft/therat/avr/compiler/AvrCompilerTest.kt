@@ -47,16 +47,15 @@ class AvrCompilerTest {
 
     @Test
     fun `assign prgptr`() {
-        val r = compileHex(
-            """
-        #define CPU "atmega8"
-        proc main() {
-            Z = SetModeTab
-        SetModeTab:
-            byte[] {0x12, 0x34}
-        }
-        """.trimIndent()
-        )
+        val r = compileHex("""
+            #define CPU "atmega8"
+            proc main() {
+                Z = SetModeTab
+            SetModeTab:
+                byte[] {0x12, 0x34}
+            }
+        """.trimIndent())
+
         r.trim() shouldBe ":06000000F0E0E4E0123420\n:00000001FF".trim()
     }
 
@@ -215,15 +214,14 @@ class AvrCompilerTest {
 
     @Test
     fun `inverted pin-pin access`() {
-        val r = compileCode(
-            """
-                #define CPU "atmega8"
-                pin pinKeyLeft = C1
-                proc main() {
-                    if (!pinKeyLeft->pin) r24 = 0
-                }
-            """.trimIndent()
-        )
+        val r = compileCode("""
+            #define CPU "atmega8"
+            pin pinKeyLeft = C1
+            proc main() {
+                if (!pinKeyLeft->pin) r24 = 0
+            }
+        """.trimIndent())
+
         r shouldHaveSize 2
         r[0] shouldBe "sbis 0x13, 1"
         r[1] shouldBe "clr r24"
@@ -231,16 +229,14 @@ class AvrCompilerTest {
 
     @Test
     fun `pin alias access`() {
-        val r = compileCode(
-            """
-                #define CPU "atmega8"
-                pin pin1 = C1
-                pin pinKeyLeft = pin1
-                proc main() {
-                    if (pinKeyLeft->pin) r24 = 0
-                }
-            """.trimIndent()
-        )
+        val r = compileCode("""
+            #define CPU "atmega8"
+            pin pin1 = C1
+            pin pinKeyLeft = pin1
+            proc main() {
+                if (pinKeyLeft->pin) r24 = 0
+            }
+        """.trimIndent())
         r shouldHaveSize 2
         r[0] shouldBe "sbic 0x13, 1"
         r[1] shouldBe "clr r24"
@@ -257,8 +253,7 @@ class AvrCompilerTest {
 
                 proc setAddrWindow (x0: r24, y0:r22, x1:r20, y1:r18) {
                 }
-            """.trimIndent()
-        )
+            """.trimIndent())
 
         r shouldHaveSize 4
         r[0] shouldBe "inc r18"
@@ -298,8 +293,8 @@ class AvrCompilerTest {
                 proc func(a: r24) {
                     nop
                 }
-            """.trimIndent()
-        )
+            """.trimIndent())
+
         r shouldHaveSize 4
         r[0] shouldBe "func_0:"
         r[1] shouldBe "clr r24"
@@ -318,8 +313,8 @@ class AvrCompilerTest {
                 proc func(a: r24) {
                     nop
                 }
-            """.trimIndent()
-        )
+            """.trimIndent())
+
         r shouldHaveSize 4
         r[0] shouldBe "func_0:"
         r[1] shouldBe "clr r24"
@@ -1742,5 +1737,30 @@ class AvrCompilerTest {
         r shouldHaveSize 2
         r[0] shouldBe ".db 1"
         r[1] shouldBe ".db 10"
+    }
+
+    @Test fun `multiline comment with curly bracket in loop`() {
+        val r = compileM8("""
+            loop {
+                if (SREG->T) {
+                    nop
+                }
+                /*
+                   }
+                 */
+            }
+        """.trimIndent())
+
+        r shouldHaveSize 6
+        r[0] shouldBe "main@loop@3:"
+        r[1] shouldBe "brbc 6, main@if_end@4"
+        r[2] shouldBe "nop"
+        r[3] shouldBe "main@if_end@4:"
+        r[4] shouldBe "rjmp main@loop@3"
+        r[5] shouldBe "main@loopend@3:"
+
+
+
+
     }
 }
